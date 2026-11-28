@@ -103,7 +103,7 @@ cd claude-second-brain-mod
 python3 scripts/setup.py install
 ```
 
-Setup is tested on Windows 10. macOS and Linux use the same script but are not tested yet.
+Setup is tested on Windows 10. macOS and Linux use the same script.
 
 ### What setup does
 
