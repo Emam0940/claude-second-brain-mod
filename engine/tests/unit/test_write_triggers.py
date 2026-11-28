@@ -106,7 +106,8 @@ def test_hook_injects_memory_md_at_session_start(seeded):
 @pytest.mark.parametrize(
     ("host", "event"),
     [
-        (moments.HOST_CLAUDE_CODE, "Stop"),
+        (moments.HOST_CLAUDE_CODE, "SessionEnd"),
+        (moments.HOST_CLAUDE_CODE, "PreCompact"),
         (moments.HOST_CODEX, "Stop"),
         (moments.HOST_GENERIC, moments.MOMENT_PAUSE),
     ],
@@ -138,13 +139,38 @@ def test_every_host_hook_archives_the_increment_and_launches_the_same_executor_c
     assert len(sessions.read(store.layout, host)) == len(SEGMENTS)
 
 
+def test_a_claude_code_turn_end_captures_nothing_and_launches_nothing(store):
+    """`Stop` fires after every turn; a conversation is distilled when it ends or compacts."""
+    response = hook_entry.handle(
+        store,
+        {
+            "host": moments.HOST_CLAUDE_CODE,
+            "hook_event_name": "Stop",
+            "session_id": "turn",
+            "items": SEGMENTS,
+        },
+        launch=lambda *_: pytest.fail("a turn end must not distill"),
+        dream_launch=lambda *_: pytest.fail("a turn end must not start a pass"),
+        drain_launch=lambda *_: pytest.fail("a turn end must not drain jobs"),
+    )
+    assert response == {}
+    assert sessions.read(store.layout, "turn") == []
+
+
+def test_claude_code_setup_installs_no_turn_end_hook(tmp_path):
+    settings = tmp_path / "settings.json"
+    setup.install(moments.HOST_CLAUDE_CODE, settings)
+    hooks = json.loads(settings.read_text(encoding="utf-8"))["hooks"]
+    assert set(hooks) == {"SessionStart", "SessionEnd", "PreCompact"}
+
+
 def test_the_hook_leaves_distillation_alone_when_the_boundary_switch_is_off(store):
     store.config.write.distill_on_boundary = False
     response = hook_entry.handle(
         store,
         {
             "host": moments.HOST_CLAUDE_CODE,
-            "hook_event_name": "Stop",
+            "hook_event_name": "SessionEnd",
             "session_id": "s",
             "items": SEGMENTS,
         },
@@ -186,10 +212,11 @@ def test_setup_is_idempotent_and_leaves_foreign_settings_alone(tmp_path):
     assert set(twice["hooks"]) == set(moments.DIALECTS[moments.HOST_CLAUDE_CODE])
 
 
-def _stop_event(store, session="s"):
+def _boundary_event(store, session="s"):
+    # PreCompact is the one boundary every host sends.
     return {
         "host": moments.HOST_CLAUDE_CODE,
-        "hook_event_name": "Stop",
+        "hook_event_name": "PreCompact",
         "session_id": session,
         "items": SEGMENTS,
         "store": str(store.root),
@@ -255,7 +282,7 @@ def test_a_hook_fired_inside_the_executor_session_does_nothing(store, monkeypatc
     from agent_memory.core.config import EXECUTOR_ENV_VAR
 
     monkeypatch.setenv(EXECUTOR_ENV_VAR, "1")
-    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(_stop_event(store))))
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(_boundary_event(store))))
     assert hook_entry.main() == hook_entry.EXIT_OK
     assert capsys.readouterr().out == ""
     assert sessions.read(store.layout, "s") == []
@@ -263,7 +290,7 @@ def test_a_hook_fired_inside_the_executor_session_does_nothing(store, monkeypatc
 
 def test_a_boundary_hook_prints_nothing_for_the_host_to_parse(store, monkeypatch, capsys):
     monkeypatch.setattr(hook_entry, "launch_distill", lambda *_: True)
-    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(_stop_event(store))))
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(_boundary_event(store))))
     assert hook_entry.main() == hook_entry.EXIT_OK
     assert capsys.readouterr().out == ""
     assert len(sessions.read(store.layout, "s")) == len(SEGMENTS)
@@ -272,7 +299,7 @@ def test_a_boundary_hook_prints_nothing_for_the_host_to_parse(store, monkeypatch
 def test_the_hook_takes_its_host_from_the_command_line(store, monkeypatch):
     hosts = []
     monkeypatch.setattr(hook_entry, "launch_distill", lambda s, session, host: hosts.append(host))
-    event = {key: value for key, value in _stop_event(store).items() if key != "host"}
+    event = {key: value for key, value in _boundary_event(store).items() if key != "host"}
     monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(event)))
     hook_entry.main(["--host", moments.HOST_CODEX])
     assert hosts == [moments.HOST_CODEX]
@@ -351,7 +378,7 @@ def test_setup_writes_an_absolute_hook_command_and_installs_the_skill(tmp_path, 
     setup.install(host, settings)
     hooks = json.loads(settings.read_text(encoding="utf-8"))["hooks"]
     assert set(hooks) == set(moments.DIALECTS[host])
-    command = hooks["Stop"][0]["hooks"][0]["command"]
+    command = hooks["SessionStart"][0]["hooks"][0]["command"]
     executable, *arguments = shlex.split(command)
     assert pathlib.Path(executable).stem == setup.HOOK_COMMAND
     assert pathlib.Path(executable).is_absolute() and pathlib.Path(executable).exists()

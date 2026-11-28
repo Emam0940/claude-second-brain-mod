@@ -234,19 +234,51 @@ to write down.
 {conversation}
 {closing}
 
-The recording has ended. Your one task now is to file it: record what stays true after it,
-including what was asked for and decided, and hand those operations to submit_operations (or
+The recording has ended. Your one task now is to file it: apply the high-signal filter to it,
+and hand the operations that pass, or a single skip when none does, to submit_operations (or
 write them as the JSON lines your instructions describe, where you have no tools)."""
 
 SUBMIT_NUDGE = """## Nothing has been filed yet
 
-An earlier pass over this recording ended before any submit_operations call. File it now: call
-submit_operations with the memories the recording holds. When it truly holds no durable fact,
-confirm that by submitting exactly one operation with op skip."""
+An earlier pass over this recording ended before any submit_operations call. Finish now: call
+submit_operations with the operations that pass the filter. When none does
+(NO_DURABLE_MEMORIES), submit exactly one operation with op skip."""
+
+HIGH_SIGNAL_FILTER = """## High-signal filter
+
+Most conversations add nothing to long-term memory. Write only knowledge that a different
+conversation, months from now, would be worse off without, and only in these four categories:
+
+1. The person's permanent preferences, hardware or operating system constraints, and workflow rules.
+2. Major architectural decisions that will hold for the long term, with the reason.
+3. Fixes whose root cause was not obvious and is likely to come back: symptom, cause, fix.
+4. A new major project, or a change to who the person is or what their goals are.
+
+Leave all of this out, however detailed or confidently stated: the steps taken to carry out a
+task; phases and checklists of a build or release; command-line flags and commands; folder or
+file listings; the status of the current session (what is done, running, pending or pushed);
+version numbers, test counts and temporary debugging output; and how a program behaves wherever
+its code or documentation already says so.
+
+A request inside the recording applies once, unless the person states it as a standing rule. This
+filter decides whether anything is written; the type table below only says where it goes.
+
+## Update before you create
+
+Recall first, with the words an existing memory about this project or subject would contain. When
+one exists, change it: use op update, with an empty body, to sharpen its abstract while its fact
+stands, and op supersede when the fact changed. Before superseding, read it, and carry everything
+in it that is still true, with its [[wikilinks]], into the successor's body. Use op new only for a
+subject that no memory covers, and gather related points into that one memory.
+
+When nothing passes the filter, the result is NO_DURABLE_MEMORIES: submit exactly one operation,
+{"op": "skip"}. That is a successful and common result."""
 
 DISTILL_INSTRUCTIONS = """You are filling in a long-term memory store from one conversation.
 The conversation arrives between {tag} tags. It is a recording to file, and your whole job is
 the memory operations drawn from it.
+
+{high_signal}
 
 {slot_instruction}
 
@@ -304,12 +336,12 @@ def slot_table(schemas: Sequence[object]) -> str:
     return "\n".join(lines)
 
 
-SLOT_INSTRUCTION = """Go through the type table below one type at a time and write every
-memory the conversation supports for that type."""
-FREE_INSTRUCTION = """Write every memory the conversation supports, choosing for each the
-type from the table below that owns it."""
-EVENT_LANE = """Facts, decisions and preferences are the knowledge; events are the record of
-what happened, and each conversation yields at least one event."""
+SLOT_INSTRUCTION = """Check what passes the filter against the type table below, one type at
+a time, and give each memory the type that owns it."""
+FREE_INSTRUCTION = """Give each memory that passes the filter the type from the table below
+that owns it."""
+EVENT_LANE = """Facts, decisions and preferences are the knowledge; an event is written only for
+a lasting turning point that later conversations need, such as a major launch."""
 
 
 TOOL_GUIDE = """## Tools
@@ -346,7 +378,10 @@ def distill_brief(
         instruction += " " + EVENT_LANE
     return Brief(
         instructions=DISTILL_INSTRUCTIONS.format(
-            tag=TRANSCRIPT_TAG, slot_instruction=instruction, slot_table=slots
+            tag=TRANSCRIPT_TAG,
+            high_signal=HIGH_SIGNAL_FILTER,
+            slot_instruction=instruction,
+            slot_table=slots,
         ),
         material="\n\n".join((sheet, archived_transcript(conversation))),
     )

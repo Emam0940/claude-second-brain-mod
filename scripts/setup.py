@@ -27,7 +27,8 @@ APP = lens.APP
 PLUGIN_ID = f"{APP}@{APP}"
 ENGINE = REPO / "engine"
 VENV_BIN = ENGINE / ".venv" / ("Scripts" if lens.WINDOWS else "bin")
-HOOK_EVENTS = ("SessionStart", "Stop", "SessionEnd", "PreCompact")
+# No "Stop": it fires after every turn. A session is distilled when it ends or is compacted.
+HOOK_EVENTS = ("SessionStart", "SessionEnd", "PreCompact")
 LEGACY_SKILL = "agent-memory"
 STARTER_DIR = REPO / "templates" / "vault-starter"
 STARTER_GROUP = pathlib.Path("reference") / "second-brain"
@@ -179,6 +180,48 @@ def hooks_wired(store: pathlib.Path) -> bool:
     return True
 
 
+def write_settings(path: pathlib.Path, data: dict) -> None:
+    handle, temp = tempfile.mkstemp(dir=path.parent, prefix=".settings-")
+    with os.fdopen(handle, "w", encoding="utf-8") as out:
+        out.write(json.dumps(data, indent=2) + "\n")
+    os.replace(temp, path)
+
+
+def remove_turn_end_hook(backup: Backup) -> None:
+    """Earlier installs also hooked "Stop", which distilled after every turn. Other hooks stay."""
+    settings = lens.claude_dir() / "settings.json"
+    data = lens.read_json(settings)
+    hooks = data.get("hooks") if isinstance(data, dict) else None
+    if not isinstance(hooks, dict) or not isinstance(hooks.get("Stop"), list):
+        say("  no per-turn memory hook")
+        return
+    groups, changed = [], False
+    for group in hooks["Stop"]:
+        listed = group.get("hooks") if isinstance(group, dict) else None
+        if not isinstance(listed, list):
+            groups.append(group)
+            continue
+        kept = [hook for hook in listed if not is_memory_hook(hook)]
+        changed = changed or len(kept) != len(listed)
+        if kept:
+            groups.append({**group, "hooks": kept})
+    if not changed:
+        say("  no per-turn memory hook")
+        return
+    if groups:
+        hooks["Stop"] = groups
+    else:
+        del hooks["Stop"]
+    backup.keep(settings)
+    write_settings(settings, data)
+    say("  removed the per-turn memory hook (Stop)")
+
+
+def is_memory_hook(hook: object) -> bool:
+    tokens = lens.command_tokens(str(hook.get("command") or "")) if isinstance(hook, dict) else []
+    return bool(tokens) and pathlib.Path(tokens[0]).stem == "mem-hook" and "claude-code" in tokens
+
+
 def mcp_entry() -> dict | None:
     for path in lens.config_files():
         data = lens.read_json(path)
@@ -316,6 +359,7 @@ def install(options: argparse.Namespace) -> int:
         ("Memory engine", lambda: ensure_engine(options.reinstall)),
         # The skill goes in first: the engine then leaves its own old skill out.
         ("Skill", lambda: install_skill(backup)),
+        ("Per-turn hook", lambda: remove_turn_end_hook(backup)),
         ("Hooks and MCP server", lambda: wire_memory(store, not options.no_live, backup)),
         ("Old skill", lambda: remove_legacy_skill(backup)),
         ("Starter notes", lambda: seed_notes(store)),
@@ -355,10 +399,7 @@ def remove_wiring(backup: Backup) -> None:
                     del data["hooks"][event]
         if changed:
             backup.keep(settings)
-            handle, temp = tempfile.mkstemp(dir=settings.parent, prefix=".settings-")
-            with os.fdopen(handle, "w", encoding="utf-8") as out:
-                out.write(json.dumps(data, indent=2) + "\n")
-            os.replace(temp, settings)
+            write_settings(settings, data)
             say("  removed the agent-memory hooks")
     entry = mcp_entry()
     claude = shutil.which("claude")
@@ -401,7 +442,10 @@ def uninstall(options: argparse.Namespace) -> int:
     else:
         say("  ! The claude CLI is not on PATH, so the plugin entry was not removed.")
     shutil.rmtree(lens.claude_dir() / "plugins" / "cache" / APP, ignore_errors=True)
-    (pathlib.Path(tempfile.gettempdir()) / f"{APP}.log").unlink(missing_ok=True)
+    try:
+        (pathlib.Path(tempfile.gettempdir()) / f"{APP}.log").unlink(missing_ok=True)
+    except OSError:
+        say("  the server log is in use by another Lens server and was left in place")
     skill = lens.claude_dir() / "skills" / APP
     if skill.exists():
         backup.keep(skill)

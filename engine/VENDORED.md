@@ -29,6 +29,15 @@ Second Brain Lens changes only how the Claude Code skill is chosen:
   `submit_operations` is asked once more, to file its memories or to submit a single `skip`. A
   refused submission is not asked again.
 - `tests/unit/test_distill_framing.py` covers both.
+- `packages/core/.../prompts.py`: the Write prompt carries a high-signal filter (lasting
+  preferences and constraints, major decisions, non-obvious fixes, new projects), asks for an
+  existing memory to be updated or superseded before a new one is made, and treats a single `skip`
+  as a normal result. The texts that asked for every possible memory and at least one event per
+  conversation were rewritten, here and in the default `event` schema (`schema.py`).
+  `tests/unit/test_distill_high_signal.py` covers it.
+- `packages/adapters/.../moments.py`: Claude Code's `Stop` event is no longer installed or acted
+  on, so distillation runs on `SessionEnd` and `PreCompact` only. Tests that used `Stop` for
+  Claude Code now use another boundary.
 
 The CLI (`mem`), the hooks (`mem-hook`), the MCP server (`mem-mcp`) and every tool name are
 unchanged.

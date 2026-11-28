@@ -78,7 +78,7 @@ def test_a_hook_event_naming_a_foreign_store_writes_only_where_it_is_pointed(sto
         store,
         {
             "host": moments.HOST_CLAUDE_CODE,
-            "hook_event_name": "Stop",
+            "hook_event_name": "SessionEnd",
             "session_id": "adversary",
             "store": str(foreign),
             "items": [PAYLOAD],

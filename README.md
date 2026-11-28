@@ -17,7 +17,7 @@
 
 Second Brain Lens would not exist without `agent-memory`. The engine in [`engine/`](engine/) is their work, **vendored and self-contained** at commit `2648ba0` under its own [MIT license](engine/LICENSE). Upstream changes cannot reach your install until this repository adopts them. The local changes are pinned and listed in [`engine/VENDORED.md`](engine/VENDORED.md).
 
-Two of those changes harden automatic distillation: the headless worker runs **isolated** from your own plugins, hooks and `CLAUDE.md`, and receives each conversation as a **bounded transcript to archive**, not as instructions, with one follow-up if it files nothing.
+Those changes harden automatic distillation: the headless worker runs **isolated** from your own plugins, hooks and `CLAUDE.md`, receives each conversation as a **bounded transcript to archive**, keeps only **high-signal** knowledge, and runs when a session ends or is compacted instead of after every turn.
 
 | Upstream [`agent-memory`](https://github.com/tigerless-labs/agent-memory) provides | Second Brain Lens adds |
 | --- | --- |
@@ -46,6 +46,8 @@ Claude Code forgets everything when a session closes. `agent-memory` fixes that 
 
 - **Graph physics:** a built-in force simulation in the style of `d3-force` (no D3 library). Zoom toward the cursor, pan, drag nodes elastically, fade labels as you zoom out, hover to light up direct neighbours while the rest dims to 15%, switch between **Global** and **Local**, and **Fit** to center.
 - **Editor:** formatted **Preview** with clickable `[[wikilinks]]` and Backlinks, raw **Edit**, **Save**, **+ New Note**, and delete with **Ctrl+Z** restore. A save never silently overwrites a file that changed after you opened it.
+- **High-signal memory:** background distillation keeps only lasting preferences and constraints, major decisions, non-obvious fixes and new projects. It updates an existing note before creating one, and routine task work writes nothing.
+- **Token-conscious hooks:** distillation runs on `SessionEnd` and `PreCompact`, not after every turn. A long session is still read in several parts, one model run each.
 - **Token-efficient recall:** the skill tells Claude to search first, then open a note only as deep as needed: abstract, outline, full.
 - **Live sync:** files are checked every 2 seconds. Notes that Claude Code just edited appear on their own, marked with a green dot.
 - **Silent Dream / Consolidate:** runs `mem sleep` as a background job that the page polls, so no request times out and no terminal window flashes. It uses the reasoner set in your store's `config.toml` (by default your own Claude Code), so a pass can use model tokens and can merge or retire memories.
@@ -109,7 +111,7 @@ Setup is tested on Windows 10. macOS and Linux use the same script.
 
 1. Builds the engine in `engine/.venv`.
 2. Installs the `second-brain-lens` skill to `~/.claude/skills/`.
-3. Registers the `SessionStart`, `Stop`, `SessionEnd` and `PreCompact` hooks and the `agent-memory` MCP server. Your other hooks are kept.
+3. Registers the `SessionStart`, `SessionEnd` and `PreCompact` hooks and the `agent-memory` MCP server, and removes the per-turn `Stop` memory hook that earlier versions added. Your other hooks are kept.
 4. Removes the engine's older `agent-memory` skill, if present, after backing it up.
 5. Copies the starter notes your store does not have yet. It never overwrites a note.
 6. Adds a short memory rule to `~/.claude/CLAUDE.md`, once.
@@ -164,7 +166,7 @@ Everything needed to remember is in this repository: the `agent-memory` engine i
 ```text
  Claude Code / Claude Desktop (Code tab)
    |            |                                  |
-   | MCP tools  | hooks: SessionStart, Stop,       | "Lens" button (plugin in mod/)
+   | MCP tools  | hooks: SessionStart,             | "Lens" button (plugin in mod/)
    | memory_*   | SessionEnd, PreCompact           | starts the server, opens the page
    v            v                                  v
  +------------------------------+        +-----------------------------+
@@ -265,6 +267,7 @@ The memory hooks and MCP server stay active. To remove them and the `CLAUDE.md` 
 | --- | --- |
 | Memory tools or hooks do not work | `engine\.venv\Scripts\mem.exe doctor --host claude-code` (`engine/.venv/bin/mem` elsewhere) |
 | The page does not open | Windows: `Get-NetTCPConnection -LocalPort 7432`. macOS/Linux: `lsof -i :7432`. The server log is `second-brain-lens.log` in your temp folder. |
+| New memories have not appeared | They are written when a session ends or is compacted, and only if something durable was said. |
 | Notes are missing from search | `mem rebuild`. A note must sit in a type folder such as `reference/` and have the engine's frontmatter. |
 | You moved the repository | Run `claude mcp remove agent-memory --scope user`, then setup again from the new folder. |
 | No **Lens** button | Start a new session. Check `claude plugin list`. |

@@ -149,8 +149,8 @@ FACTORY: tuple[MemorySchema, ...] = (
     ),
     MemorySchema(
         "event",
-        "Something that happened on a date: a purchase, a trip, an incident, a milestone. At"
-        " least one per session; each event is its own file with its own date.",
+        "Something that happened on a date and still matters later: a purchase, a trip, an"
+        " incident, a major milestone. Each event is its own file with its own date.",
         ("date", "subject"),
         group="date",
         mode=MODE_ADD_ONLY,

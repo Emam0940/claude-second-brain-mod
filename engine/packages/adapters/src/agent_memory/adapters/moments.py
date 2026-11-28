@@ -12,9 +12,10 @@ HOST_MUSE_CODE = "muse-code"
 HOST_GENERIC = "generic"
 
 DIALECTS: dict[str, dict[str, str]] = {
+    # No "Stop" for Claude Code: it fires after every turn. A conversation is distilled when it
+    # ends or is compacted.
     HOST_CLAUDE_CODE: {
         "SessionStart": MOMENT_INJECT,
-        "Stop": MOMENT_PAUSE,
         "SessionEnd": MOMENT_PAUSE,
         "PreCompact": MOMENT_EVICT,
     },
