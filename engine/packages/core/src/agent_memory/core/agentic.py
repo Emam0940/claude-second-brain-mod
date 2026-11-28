@@ -29,6 +29,7 @@ KEY_NAME = toolkit.ARG_NAME
 FENCE = "```"
 EXTENSION_ROUNDS = 1
 FORMAT_RETRIES = 1
+NUDGE_ROUND = 2
 
 Ask = "Callable[[str], str]"
 
@@ -52,7 +53,7 @@ def negotiate(
 ) -> Outcome:
     kit = toolkit.WriteToolkit(store, sheet)
     if isinstance(ask, ToolReasoner):
-        outcome = _converse(kit, brief, ask)
+        outcome = _converse(kit, brief, ask, trace)
         if trace is not None:
             for call in kit.calls:
                 trace.tool_call(call.name, call.arguments)
@@ -60,8 +61,19 @@ def negotiate(
     return _text_protocol(kit, brief.text_protocol(), ask, config, trace)
 
 
-def _converse(kit: toolkit.WriteToolkit, brief: prompts.Brief, ask: ToolReasoner) -> Outcome:
+def _converse(
+    kit: toolkit.WriteToolkit,
+    brief: prompts.Brief,
+    ask: ToolReasoner,
+    trace: WriteTrace | None = None,
+) -> Outcome:
     ask.converse(brief.tool_system(), brief.material, kit)
+    # One follow-up for a run that never tried to submit. A refused submission is not nudged:
+    # asking again there would push the executor to skip what the store turned down.
+    if not any(call.name == toolkit.TOOL_SUBMIT for call in kit.calls):
+        if trace is not None:
+            trace.round(NUDGE_ROUND)
+        ask.converse(brief.tool_system(), prompts.submit_nudge(brief.material), kit)
     errors = (
         []
         if kit.submission is not None

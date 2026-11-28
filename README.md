@@ -1,21 +1,23 @@
 # Second Brain Lens
 
-**See, edit and grow the long-term memory of Claude Code as a live graph of plain Markdown notes, on your own computer.**
+**Claude forgets everything between sessions. Turn its long-term memory into an interactive local knowledge graph you can inspect, edit, and control right inside Claude Desktop.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Python 3.12+](https://img.shields.io/badge/Python-3.12+-3776AB.svg)
 ![Claude Code and Claude Desktop](https://img.shields.io/badge/Claude%20Code-%2B%20Claude%20Desktop-D97757.svg)
 [![Built on agent-memory](https://img.shields.io/badge/Built%20on-agent--memory-38BDF8.svg)](https://github.com/tigerless-labs/agent-memory)
 
-![Second Brain Lens graph view: a dark force-directed graph of linked memory notes with a file tree on the left](assets/graph-view.png)
+![Claude Desktop with the chat on the left and the live Second Brain Lens memory graph open in the integrated browser on the right](assets/actual-live.png)
+
+*The live graph in Claude Desktop's integrated browser, side by side with your session. Green dots mark notes that were just written.*
 
 > **Built on [`agent-memory`](https://github.com/tigerless-labs/agent-memory) by [Tigerless Labs](https://github.com/tigerless-labs)** (MIT). Their engine does the remembering. Second Brain Lens adds a way to see it, edit it and set it up.
 
 ## Credits and attribution
 
-Second Brain Lens would not exist without `agent-memory`. The engine in [`engine/`](engine/) is their work, vendored at commit `2648ba0` under its own [MIT license](engine/LICENSE). The few local changes are listed in [`engine/VENDORED.md`](engine/VENDORED.md).
+Second Brain Lens would not exist without `agent-memory`. The engine in [`engine/`](engine/) is their work, **vendored and self-contained** at commit `2648ba0` under its own [MIT license](engine/LICENSE). Upstream changes cannot reach your install until this repository adopts them. The local changes are pinned and listed in [`engine/VENDORED.md`](engine/VENDORED.md).
 
-One of them isolates the background memory worker from your own settings, so automatic distillation works alongside your existing plugins, hooks and `CLAUDE.md`.
+Two of those changes harden automatic distillation: the headless worker runs **isolated** from your own plugins, hooks and `CLAUDE.md`, and receives each conversation as a **bounded transcript to archive**, not as instructions, with one follow-up if it files nothing.
 
 | Upstream [`agent-memory`](https://github.com/tigerless-labs/agent-memory) provides | Second Brain Lens adds |
 | --- | --- |
@@ -26,7 +28,7 @@ One of them isolates the background memory worker from your own settings, so aut
 | `mem sleep` consolidation and value-based forgetting | A **Books** switcher for external knowledge networks, shown only when you have one |
 | The `mem` command line and `mem doctor` | Starter notes, a skill with a 3-question onboarding, and one-command setup |
 
-## Screenshots
+## UI showcase
 
 ![Graph view with 23 notes and their links, the Global and Local switch and the Fit control](assets/graph-view.png)
 
@@ -52,6 +54,8 @@ Claude Code forgets everything when a session closes. `agent-memory` fixes that 
 - **Plays well with Claude Desktop:** the button is a regular Claude Code plugin. The app is never patched, so app updates do not undo it.
 
 ## Option A: install with Claude Code (copy and paste)
+
+> **Safety and transparency.** [`scripts/setup.py`](scripts/setup.py) is plain Python that runs on your computer and that you can read before running. It has **no telemetry** and sends nothing about you. Before it changes `settings.json` or another existing Claude config file, it saves a copy in `~/.claude/backups/`. It uses the network to download the engine's Python packages, and for a live check that calls Claude (`--no-live` skips that check).
 
 Paste this into a Claude Code session. Replace `Emam0940` with your own account if you use a fork.
 
@@ -113,21 +117,6 @@ Setup is tested on Windows 10. macOS and Linux use the same script but are not t
 
 Changed config files are backed up in `~/.claude/backups/`. Running setup again is safe. By default it runs the engine's live check, which calls Claude and uses a few model tokens; `--no-live` (`-NoLive` on Windows) skips it.
 
-### Open the Lens
-
-- **Claude Desktop (Code tab):** start a new session and press **🧠 Lens** under the chat box. It starts the server if needed and opens the page in the built-in browser.
-- **Terminal or any browser:** open <http://localhost:7432> or <http://127.0.0.1:7432>.
-
-Start the server without the button:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\start-lens.ps1
-```
-
-```bash
-python3 mod/server.py --ensure
-```
-
 ### Try it with sample notes first
 
 This serves [`demo-vault/`](demo-vault/) on port 7433 and leaves your own memory alone. It needs no installation, only Python.
@@ -142,7 +131,35 @@ AGENT_MEMORY_STORE="$PWD/demo-vault" LENS_PORT=7433 python3 mod/server.py --ensu
 
 Add `-Stop` (Windows) or replace `--ensure` with `--stop` to stop it.
 
+## Opening the Lens in Claude Desktop
+
+Start a new session in the **Code** tab, then:
+
+### 1. Click the Second Brain Lens button
+
+Click the **Second Brain Lens** launcher (**🧠 Lens**) in the bottom composer bar. It starts the local server at <http://localhost:7432> in the background.
+
+![The Lens button highlighted in Claude Desktop's bottom composer bar, next to the model picker](assets/button.png)
+
+### 2. Open the integrated browser
+
+Click the **integrated browser** (globe) icon in the top-right toolbar to see the live graph side by side with your session. The button usually opens this pane by itself, so use the icon when the pane is closed.
+
+<img src="assets/open-browser.jpg" alt="The integrated browser globe icon highlighted in Claude Desktop's top-right toolbar" width="640">
+
+**Without Claude Desktop:** open <http://localhost:7432> or <http://127.0.0.1:7432> in any browser. To start the server without the button:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\start-lens.ps1
+```
+
+```bash
+python3 mod/server.py --ensure
+```
+
 ## Architecture
+
+Everything needed to remember is in this repository: the `agent-memory` engine is vendored inside [`engine/`](engine/), pinned and hardened as listed in [`engine/VENDORED.md`](engine/VENDORED.md), so an upstream release cannot break your install.
 
 ```text
  Claude Code / Claude Desktop (Code tab)

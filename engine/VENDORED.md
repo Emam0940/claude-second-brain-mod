@@ -22,6 +22,13 @@ Second Brain Lens changes only how the Claude Code skill is chosen:
 - `hosts.py` and `reasoners.py`: a temporary folder that Windows still holds open no longer fails
   the run.
 - `tests/unit/test_claude_executor_isolation.py` covers both.
+- `packages/core/.../prompts.py`: the conversation reaches the Write executor between
+  `<conversation_transcript_to_archive>` tags, as historical data to extract facts from, and the
+  task is restated after it. Tags inside the conversation are defused.
+- `packages/core/.../agentic.py`: a tool executor that ends without ever calling
+  `submit_operations` is asked once more, to file its memories or to submit a single `skip`. A
+  refused submission is not asked again.
+- `tests/unit/test_distill_framing.py` covers both.
 
 The CLI (`mem`), the hooks (`mem-hook`), the MCP server (`mem-mcp`) and every tool name are
 unchanged.
