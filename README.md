@@ -270,4 +270,4 @@ The plugin loads from `mod/` in this repository. After changing `server.py`, rai
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The engine keeps its own license in [engine/LICENSE](engine/LICENSE).
+MIT, see [LICENSE](LICENSE). The engine keeps its own license in [engine/LICENSE](engine/LICENSE); see [NOTICE.md](NOTICE.md).
