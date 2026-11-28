@@ -15,6 +15,8 @@
 
 Second Brain Lens would not exist without `agent-memory`. The engine in [`engine/`](engine/) is their work, vendored at commit `2648ba0` under its own [MIT license](engine/LICENSE). The few local changes are listed in [`engine/VENDORED.md`](engine/VENDORED.md).
 
+One of them isolates the background memory worker from your own settings, so automatic distillation works alongside your existing plugins, hooks and `CLAUDE.md`.
+
 | Upstream [`agent-memory`](https://github.com/tigerless-labs/agent-memory) provides | Second Brain Lens adds |
 | --- | --- |
 | Memory as local Markdown files, the single source of truth | An Obsidian-style interactive force-directed graph of those files |

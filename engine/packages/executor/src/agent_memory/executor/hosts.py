@@ -45,6 +45,11 @@ BINARIES = {
 MEM_TOOL_PATTERN = "Bash(mem:*)"
 CLAUDE_NATIVE_TOOLS = "Write,Edit,NotebookEdit,WebSearch,WebFetch,Task"
 CLAUDE_STRUCTURED_OUTPUT = "json"
+# No user, project or local settings: their hooks, plugins and CLAUDE.md would join the run, and
+# the worker would act on the conversation it was asked to read.
+CLAUDE_ISOLATION = ("--setting-sources", "")
+# The only user settings carried back in: how the CLI reaches and signs in to its model.
+CLAUDE_TRANSPORT_KEYS = ("env", "apiKeyHelper", "awsAuthRefresh", "awsCredentialExport")
 CLAUDE_RESULT_TYPE = "result"
 CLAUDE_CACHE_READ = "cache_read_input_tokens"
 CLAUDE_OUTPUT = "output_tokens"
@@ -248,6 +253,7 @@ class ClaudeCodeDialect(Dialect):
             str(instructions_file),
             "--output-format",
             CLAUDE_STRUCTURED_OUTPUT,
+            *CLAUDE_ISOLATION,
         ]
 
     def command(
@@ -276,6 +282,7 @@ class ClaudeCodeDialect(Dialect):
             command += ["--allowedTools", tool_pattern]
         else:
             command += ["--tools", "", "--strict-mcp-config"]
+        command += CLAUDE_ISOLATION
         return command + ["--system-prompt", system_prompt or BARE_SYSTEM_PROMPT]
 
     def answer(self, stdout: str, answer_file: pathlib.Path) -> str:
@@ -679,7 +686,7 @@ class Host:
         environment: dict[str, str],
         timeout_seconds: float | None,
     ) -> HostResult:
-        with tempfile.TemporaryDirectory() as scratch:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch:
             scratch_path = pathlib.Path(scratch)
             answer_file = scratch_path / ANSWER_FILENAME
             instructions_file = scratch_path / INSTRUCTIONS_FILENAME
@@ -691,6 +698,8 @@ class Host:
                 server=server,
                 answer_file=answer_file,
             )
+            if self.spec.name == HOST_CLAUDE_CODE:
+                command += self._stage_claude_transport(environment, scratch_path)
             settings = None
             if self.spec.name == HOST_HERMES:
                 command, prompt = self.dialect.invocation(
@@ -806,7 +815,7 @@ class Host:
         environment: dict[str, str],
         tool_pattern: str,
     ) -> HostResult:
-        with tempfile.TemporaryDirectory() as scratch:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch:
             scratch_path = pathlib.Path(scratch)
             answer_file = scratch_path / ANSWER_FILENAME
             command = self.dialect.command(
@@ -821,6 +830,8 @@ class Host:
             )
             if self.spec.name == HOST_CODEX and tools_enabled and environment.get(observation.ENV):
                 command += ["--add-dir", environment[observation.ENV]]
+            if self.spec.name == HOST_CLAUDE_CODE:
+                command += self._stage_claude_transport(environment, scratch_path)
             command, payload = self.dialect.invocation(command, prompt, system_prompt, scratch_path)
             if self.spec.name == HOST_MUSE_CODE:
                 environment = self._isolated_muse_environment(environment, scratch_path)
@@ -843,6 +854,29 @@ class Host:
                     environment = isolated
                     return invoke()
             return invoke()
+
+    @staticmethod
+    def _stage_claude_transport(extra: dict[str, str], scratch: pathlib.Path) -> list[str]:
+        """Copy only the transport settings; hooks, plugins and personal settings stay out.
+
+        They go through a file because `env` can hold a credential and arguments are visible.
+        """
+        source = {**os.environ, **extra}
+        configured = source.get("CLAUDE_CONFIG_DIR", "").strip()
+        home = pathlib.Path(configured) if configured else pathlib.Path.home() / ".claude"
+        try:
+            parsed = json.loads((home / "settings.json").read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            return []
+        if not isinstance(parsed, dict):
+            return []
+        carried = {key: parsed[key] for key in CLAUDE_TRANSPORT_KEYS if key in parsed}
+        if not carried:
+            return []
+        target = scratch / "claude-transport.json"
+        target.write_text(json.dumps(carried), encoding="utf-8")
+        target.chmod(0o600)
+        return ["--settings", str(target)]
 
     @staticmethod
     def _isolated_muse_environment(extra: dict[str, str], scratch: pathlib.Path) -> dict[str, str]:

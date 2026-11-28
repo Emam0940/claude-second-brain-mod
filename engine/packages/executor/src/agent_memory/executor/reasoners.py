@@ -150,7 +150,7 @@ class ToolHostReasoner(HostReasoner):
         timeout_seconds: float | None = None,
         host_analytics_enabled: bool = True,
     ) -> HostResult:
-        with tempfile.TemporaryDirectory() as batch:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as batch:
             directory = pathlib.Path(batch)
             toolkit.save_seed(directory)
             server = ToolServer(
