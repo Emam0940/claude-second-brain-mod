@@ -1,0 +1,65 @@
+# Python / virtualenvs
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# agent-memory store, indexes and logs (the store lives outside the repo by default)
+.index/
+.state/
+.jobs/
+.obsidian/
+agent-memory-store/
+dream-reports/
+logs/
+*.log
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.jsonl
+!engine/tests/fixtures/**/*.jsonl
+
+# Only the sample notes of the demo vault are tracked
+demo-vault/*
+!demo-vault/concept/
+!demo-vault/project/
+!demo-vault/reference/
+demo-vault/reference/second-brain/
+
+# Personal data: vault copies, backups, book registries, case files, secrets
+Second-Brain/
+Backups/
+backups/
+*.bak
+cases/
+knowledge-networks.json
+second-brain-lens-trash/
+.env
+.env.*
+!.env.example
+.claude/
+
+# Local build products that are not part of the release
+design-export/
+graphify-out/
+mod/.claude-plugin/types/
+
+# JavaScript
+node_modules/
+
+# OS and editor noise
+Thumbs.db
+Desktop.ini
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~

@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second Brain Lens</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg stroke='%2338bdf8' stroke-width='1.1'%3E%3Cpath d='M10 10L4 5M10 10l6-5.5M10 10l5.5 5M10 10l-5.5 5.5M4 5l.5 10.5'/%3E%3C/g%3E%3Cg fill='%2338bdf8'%3E%3Ccircle cx='10' cy='10' r='2.7'/%3E%3Ccircle cx='4' cy='5' r='1.8'/%3E%3Ccircle cx='16' cy='4.5' r='1.8'/%3E%3Ccircle cx='15.5' cy='15' r='1.6'/%3E%3Ccircle cx='4.5' cy='15.5' r='1.6'/%3E%3C/g%3E%3C/svg%3E">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0;height:100%;background:#0f1115;overflow:hidden}
+*{box-sizing:border-box}
+a{color:#38bdf8;text-decoration:none}
+a:hover{color:#7dd3fc}
+::selection{background:rgba(59,130,246,.35)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#232832;border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-track{background:transparent}
+input::placeholder,textarea::placeholder{color:#555c69}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="display:flex;flex-direction:column;height:100vh;background:#0f1115;color:#e6e8ec;font-family:'Geist',system-ui,sans-serif;font-size:13px;-webkit-font-smoothing:antialiased">
+
+  <div style="height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 10px 0 8px;background:#161920;border-bottom:1px solid #1e222a">
+    <div style="display:flex;align-items:center;gap:10px;min-width:0">
+      <button onClick="{{ toggleSide }}" title="Toggle sidebar" style="width:28px;height:28px;display:flex;align-items:center;justify-content:center;border:none;border-radius:6px;background:transparent;color:#8b92a0;cursor:pointer" style-hover="background:#1e222a;color:#e6e8ec">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="2.5" width="13" height="11" rx="2"></rect><line x1="6" y1="2.5" x2="6" y2="13.5"></line></svg>
+      </button>
+      <svg width="20" height="20" viewBox="0 0 20 20" style="flex:none;filter:drop-shadow(0 0 5px rgba(56,189,248,.6))"><g stroke="#38bdf8" stroke-width="1.1" opacity=".55"><line x1="10" y1="10" x2="4" y2="5"></line><line x1="10" y1="10" x2="16" y2="4.5"></line><line x1="10" y1="10" x2="15.5" y2="15"></line><line x1="10" y1="10" x2="4.5" y2="15.5"></line><line x1="4" y1="5" x2="4.5" y2="15.5"></line></g><circle cx="10" cy="10" r="2.7" fill="#38bdf8"></circle><circle cx="4" cy="5" r="1.6" fill="#7dd3fc"></circle><circle cx="16" cy="4.5" r="1.8" fill="#7dd3fc"></circle><circle cx="15.5" cy="15" r="1.5" fill="#7dd3fc"></circle><circle cx="4.5" cy="15.5" r="1.4" fill="#7dd3fc"></circle></svg>
+      <div style="font-weight:600;font-size:13.5px;letter-spacing:-0.01em;white-space:nowrap">Second Brain Lens</div>
+      <div style="display:flex;align-items:center;gap:7px;height:22px;padding:0 9px;border-radius:999px;background:#0f1115;border:1px solid #1e222a;color:#8b92a0;font-size:11.5px;white-space:nowrap;overflow:hidden">
+        <span style="width:6px;height:6px;border-radius:50%;background:#10b981;box-shadow:0 0 6px rgba(16,185,129,.8);flex:none"></span>
+        <span>{{ netName }}</span><span style="color:#4b525e">·</span><span style="font-family:'Geist Mono',monospace;font-size:11px">{{ nodeCount }} nodes</span><span style="color:#4b525e">·</span><span style="font-family:'Geist Mono',monospace;font-size:11px">{{ linkCount }} links</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;flex:none">
+      <button onClick="{{ newNote }}" style="height:28px;display:flex;align-items:center;gap:6px;padding:0 11px;border-radius:6px;border:1px solid #262b35;background:transparent;color:#e6e8ec;font-size:12.5px;font-weight:500;cursor:pointer" style-hover="background:#1e222a">
+        <svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.5"><line x1="6" y1="1.5" x2="6" y2="10.5"></line><line x1="1.5" y1="6" x2="10.5" y2="6"></line></svg>New Note
+      </button>
+      <button onClick="{{ dream }}" style="height:28px;display:flex;align-items:center;gap:7px;padding:0 11px;border-radius:6px;border:1px solid #262b35;background:transparent;color:#e6e8ec;font-size:12.5px;font-weight:500;cursor:pointer" style-hover="background:#1e222a;border-color:rgba(56,189,248,.35)">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="#38bdf8"><path d="M12.6 10.2A5.4 5.4 0 1 1 6 3.4a4.3 4.3 0 0 0 6.6 6.8z"></path><path d="M12.4 1.2l.55 1.35 1.35.55-1.35.55-.55 1.35-.55-1.35-1.35-.55 1.35-.55z" opacity=".85"></path></svg>Dream / Consolidate
+      </button>
+      <div style="width:1px;height:18px;background:#1e222a;margin:0 2px"></div>
+      <button onClick="{{ toggleEditor }}" title="Toggle editor" style="width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;border:1px solid {{ edBtnBd }};background:{{ edBtnBg }};color:{{ edBtnC }}">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="2.5" width="13" height="11" rx="2"></rect><line x1="10" y1="2.5" x2="10" y2="13.5"></line></svg>
+      </button>
+    </div>
+  </div>
+
+  <div style="flex:1;display:flex;min-height:0;position:relative">
+
+    <div style="width:{{ sideW }}px;flex:none;overflow:hidden;background:#161920;border-right:1px solid {{ sideBd }};transition:width .22s cubic-bezier(.2,.8,.2,1)">
+      <div style="width:240px;height:100%;display:flex;flex-direction:column">
+        <div style="padding:10px 10px 8px;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;padding:2px;gap:2px;border-radius:7px;background:#0f1115;border:1px solid #1e222a">
+            <button onClick="{{ tabTree }}" style="flex:1;height:24px;border:none;border-radius:5px;font-size:12px;font-weight:500;cursor:pointer;background:{{ tTreeBg }};color:{{ tTreeC }}">Tree</button>
+              <button onClick="{{ tabBooks }}" style="display:{{ booksDisplay }};flex:1;height:24px;border:none;border-radius:5px;font-size:12px;font-weight:500;cursor:pointer;background:{{ tBooksBg }};color:{{ tBooksC }}">Books</button>
+          </div>
+          <div style="position:relative">
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="#5c6370" stroke-width="1.4" style="position:absolute;left:9px;top:8px"><circle cx="6" cy="6" r="4.2"></circle><line x1="9.2" y1="9.2" x2="12.5" y2="12.5"></line></svg>
+            <input value="{{ filter }}" onChange="{{ onFilter }}" placeholder="Filter notes..." style="width:100%;height:29px;padding:0 10px 0 28px;border-radius:6px;background:#0f1115;border:1px solid #1e222a;color:#e6e8ec;font-size:12.5px;font-family:inherit;outline:none" style-focus="border-color:rgba(59,130,246,.55)">
+          </div>
+        </div>
+
+        <div style="flex:1;overflow-y:auto;overflow-x:hidden;padding:0 6px 10px;scrollbar-color:#232832 transparent;scrollbar-width:thin">
+          <sc-if value="{{ isTree }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;flex-direction:column;gap:1px">
+              <sc-for list="{{ tree }}" as="fo" hint-placeholder-count="4">
+                <div>
+                  <div onClick="{{ fo.toggle }}" style="display:flex;align-items:center;gap:6px;height:27px;padding:0 8px;border-radius:5px;cursor:pointer;color:#c3c8d1" style-hover="background:#1b1f27">
+                    <svg width="10" height="10" viewBox="0 0 10 10" style="flex:none;transform:rotate({{ fo.rot }}deg);transition:transform .15s"><path d="M3.5 2l3 3-3 3" fill="none" stroke="#8b92a0" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                    <span style="font-family:'Geist Mono',monospace;font-size:12px">{{ fo.name }}</span>
+                    <span style="margin-left:auto;color:#4f5662;font-size:11px;font-family:'Geist Mono',monospace">{{ fo.count }}</span>
+                  </div>
+                  <sc-if value="{{ fo.open }}" hint-placeholder-val="{{ true }}">
+                    <div style="display:flex;flex-direction:column;gap:1px;margin:1px 0 4px 13px;padding-left:6px;border-left:1px solid #1e222a">
+                      <sc-for list="{{ fo.files }}" as="f" hint-placeholder-count="4">
+                        <div onClick="{{ f.open }}" style="display:flex;align-items:center;gap:8px;height:26px;padding:0 8px;border-radius:5px;cursor:pointer;font-size:12.5px;background:{{ f.bg }};color:{{ f.color }}" style-hover="background:{{ f.hbg }};color:#e6e8ec">
+                          <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ f.name }}<span style="color:#4f5662">.md</span></span>
+                          <sc-if value="{{ f.live }}"><span title="Recently edited" style="width:6px;height:6px;flex:none;border-radius:50%;background:#10b981;box-shadow:0 0 6px rgba(16,185,129,.75)"></span></sc-if>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-for>
+              <sc-if value="{{ noMatch }}"><div style="padding:14px 10px;color:#5c6370;font-size:12px">No notes match “{{ filter }}”.</div></sc-if>
+            </div>
+          </sc-if>
+          <sc-if value="{{ isBooks }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:6px;padding:0 4px">
+              <sc-for list="{{ books }}" as="b" hint-placeholder-count="3">
+                <div onClick="{{ b.select }}" style="display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:8px;cursor:pointer;background:{{ b.bg }};border:1px solid {{ b.bd }}" style-hover="border-color:{{ b.hbd }}">
+                  <div style="width:28px;height:28px;flex:none;border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:'Geist Mono',monospace;font-size:10.5px;font-weight:500;background:{{ b.iconBg }};color:{{ b.iconC }}">{{ b.initials }}</div>
+                  <div style="min-width:0;display:flex;flex-direction:column;gap:3px">
+                    <div style="font-size:12.5px;font-weight:500;color:#e6e8ec;line-height:1.3">{{ b.name }}</div>
+                    <div style="font-size:11px;color:#8b92a0;font-family:'Geist Mono',monospace">{{ b.nodes }} nodes · {{ b.links }} links</div>
+                    <div title="{{ b.src }}" style="font-size:10.5px;color:#555c69;font-family:'Geist Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ b.src }}</div>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+
+      </div>
+    </div>
+
+    <div ref="{{ stageRef }}" style="flex:1;min-width:0;position:relative;overflow:hidden;background:#0f1115">
+      <canvas ref="{{ canvasRef }}" style="position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none"></canvas>
+
+      <div style="position:absolute;top:14px;left:50%;z-index:4;pointer-events:none;transform:translate(-50%, {{ toastY }}px);opacity:{{ toastO }};transition:opacity .22s, transform .22s cubic-bezier(.2,.8,.2,1)">
+        <div style="min-width:300px;max-width:420px;display:flex;flex-direction:column;border-radius:10px;overflow:hidden;background:rgba(22,25,32,.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.07);box-shadow:0 18px 50px rgba(0,0,0,.5)">
+          <div style="display:flex;align-items:flex-start;gap:11px;padding:11px 14px">
+            <sc-if value="{{ toastMoon }}">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="#38bdf8" style="flex:none;margin-top:1px;filter:drop-shadow(0 0 5px rgba(56,189,248,.6))"><path d="M12.6 10.2A5.4 5.4 0 1 1 6 3.4a4.3 4.3 0 0 0 6.6 6.8z"></path><path d="M12.4 1.2l.55 1.35 1.35.55-1.35.55-.55 1.35-.55-1.35-1.35-.55 1.35-.55z"></path></svg>
+            </sc-if>
+            <sc-if value="{{ toastSave }}">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#10b981" stroke-width="1.5" style="flex:none;margin-top:1px"><circle cx="8" cy="8" r="6.5"></circle><path d="M5 8.2l2 2 4-4.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </sc-if>
+            <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+              <div style="font-size:12.5px;font-weight:600;color:#e6e8ec">{{ toastTitle }}</div>
+              <div style="font-size:12px;color:#8b92a0;line-height:1.45">{{ toastMsg }}</div>
+            </div>
+          </div>
+          <div style="height:2px;background:transparent"><div style="height:2px;width:{{ toastProg }}%;background:linear-gradient(90deg,#3b82f6,#38bdf8);transition:{{ toastProgT }}"></div></div>
+        </div>
+      </div>
+
+      <div style="position:absolute;right:16px;bottom:16px;z-index:3;display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:rgba(22,25,32,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.07);box-shadow:0 10px 30px rgba(0,0,0,.35)">
+        <div style="display:flex;gap:2px">
+          <button onClick="{{ setGlobal }}" style="height:26px;padding:0 11px;border:none;border-radius:999px;font-size:11.5px;font-weight:500;cursor:pointer;background:{{ gGlobBg }};color:{{ gGlobC }}">Global</button>
+          <button onClick="{{ setLocal }}" style="height:26px;padding:0 11px;border:none;border-radius:999px;font-size:11.5px;font-weight:500;cursor:pointer;background:{{ gLocBg }};color:{{ gLocC }}">Local</button>
+        </div>
+        <div style="width:1px;height:16px;background:rgba(255,255,255,.08)"></div>
+        <button onClick="{{ fit }}" title="Fit / Center" style="width:26px;height:26px;display:flex;align-items:center;justify-content:center;border:none;border-radius:999px;background:transparent;color:#8b92a0;cursor:pointer" style-hover="background:rgba(255,255,255,.07);color:#e6e8ec">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5"></path><circle cx="8" cy="8" r="1.6" fill="currentColor" stroke="none"></circle></svg>
+        </button>
+      </div>
+    </div>
+
+    <div style="position:{{ edPos }};top:0;right:0;bottom:0;width:{{ edW }}px;transform:translateX({{ edX }});flex:none;overflow:hidden;z-index:6;background:#161920;border-left:1px solid {{ edBd }};box-shadow:{{ edShadow }};transition:width .24s cubic-bezier(.2,.8,.2,1), transform .24s cubic-bezier(.2,.8,.2,1), box-shadow .24s">
+      <div style="width:400px;height:100%;display:flex;flex-direction:column">
+        <div style="height:48px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px 0 16px;border-bottom:1px solid #1e222a">
+          <div style="flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap;overflow:hidden">
+            <span style="color:#8b92a0;font-family:'Geist Mono',monospace;font-size:11.5px">{{ crumbFolder }}</span>
+            <span style="color:#3d434e">/</span>
+            <span style="color:#e6e8ec;font-weight:500;overflow:hidden;text-overflow:ellipsis">{{ noteTitle }}</span>
+          </div>
+          <div style="display:flex;padding:2px;gap:2px;border-radius:7px;background:#0f1115;border:1px solid #1e222a;flex:none">
+            <button onClick="{{ setPreview }}" style="height:22px;padding:0 9px;border:none;border-radius:5px;font-size:11.5px;font-weight:500;cursor:pointer;background:{{ mPrevBg }};color:{{ mPrevC }}">Preview</button>
+            <button onClick="{{ setEdit }}" style="height:22px;padding:0 9px;border:none;border-radius:5px;font-size:11.5px;font-weight:500;cursor:pointer;background:{{ mEditBg }};color:{{ mEditC }}">Edit</button>
+          </div>
+          <button onClick="{{ save }}" style="height:26px;padding:0 11px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;flex:none;border:1px solid {{ saveBd }};background:{{ saveBg }};color:{{ saveC }}">Save</button>
+          <button onClick="{{ askDelete }}" title="Delete note" aria-label="Delete note" style="display:{{ delDisplay }};width:26px;height:26px;flex:none;align-items:center;justify-content:center;border:none;border-radius:6px;background:transparent;color:#8b92a0;cursor:pointer" style-hover="background:rgba(239,68,68,.14);color:#f87171">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.5 6.5v4.5M9.5 6.5v4.5"></path></svg>
+          </button>
+          <button onClick="{{ closeEditor }}" title="Close" style="width:26px;height:26px;flex:none;display:flex;align-items:center;justify-content:center;border:none;border-radius:6px;background:transparent;color:#8b92a0;cursor:pointer" style-hover="background:#1e222a;color:#e6e8ec">
+            <svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5"></line><line x1="9.5" y1="2.5" x2="2.5" y2="9.5"></line></svg>
+          </button>
+        </div>
+
+        <sc-if value="{{ isPreview }}" hint-placeholder-val="{{ true }}">
+          <div style="flex:1;overflow-y:auto;overflow-x:hidden;padding:24px 26px 32px;scrollbar-width:thin;scrollbar-color:#232832 transparent">
+            <div style="font-size:23px;font-weight:600;letter-spacing:-0.015em;line-height:1.2;color:#e6e8ec;text-wrap:pretty">{{ noteTitle }}</div>
+            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0 22px;font-size:11.5px;color:#8b92a0">
+              <span style="font-family:'Geist Mono',monospace;font-size:11px;padding:2px 7px;border-radius:4px;background:#1e222a;color:#b4bac5">{{ crumbFolder }}</span>
+              <span>Edited {{ noteMod }}</span>
+              <span style="color:#3d434e">·</span>
+              <span>{{ outCount }} outgoing</span>
+              <sc-if value="{{ noteLive }}">
+                <span style="display:flex;align-items:center;gap:5px;color:#10b981"><span style="width:6px;height:6px;border-radius:50%;background:#10b981;box-shadow:0 0 6px rgba(16,185,129,.8)"></span>Live</span>
+              </sc-if>
+            </div>
+            <sc-for list="{{ blocks }}" as="bl" hint-placeholder-count="4">
+              <div>
+                <sc-if value="{{ bl.pre }}"><div style="white-space:pre;overflow-x:auto;margin:0 0 14px;padding:12px 14px;border-radius:8px;background:#0f1115;border:1px solid #1e222a;font-family:'Geist Mono',monospace;font-size:11.5px;line-height:1.7;color:#c9ced6;scrollbar-width:thin">{{ bl.text }}</div></sc-if>
+                <sc-if value="{{ bl.h2 }}"><div style="font-size:14.5px;font-weight:600;color:#e6e8ec;margin:22px 0 8px;letter-spacing:-0.005em"><sc-for list="{{ bl.segs }}" as="s"><sc-if value="{{ s.link }}"><span onClick="{{ s.go }}" style="cursor:pointer;padding:1px 7px;border-radius:5px;font-weight:500;color:{{ s.c }};background:{{ s.bg }};border:1px {{ s.bs }} {{ s.bd }}" style-hover="background:rgba(59,130,246,.26)">{{ s.text }}</span></sc-if><sc-if value="{{ s.plain }}"><span>{{ s.text }}</span></sc-if><sc-if value="{{ s.bold }}"><strong style="font-weight:600;color:#e6e8ec">{{ s.text }}</strong></sc-if><sc-if value="{{ s.code }}"><span style="font-family:'Geist Mono',monospace;font-size:.9em;padding:1px 5px;border-radius:4px;background:#1e222a;color:#e6e8ec">{{ s.text }}</span></sc-if></sc-for></div></sc-if>
+                <sc-if value="{{ bl.p }}"><div style="font-size:14px;line-height:1.75;color:#c3c8d1;margin:0 0 12px;text-wrap:pretty"><sc-for list="{{ bl.segs }}" as="s"><sc-if value="{{ s.link }}"><span onClick="{{ s.go }}" style="cursor:pointer;padding:1px 7px;border-radius:5px;font-weight:500;color:{{ s.c }};background:{{ s.bg }};border:1px {{ s.bs }} {{ s.bd }}" style-hover="background:rgba(59,130,246,.26)">{{ s.text }}</span></sc-if><sc-if value="{{ s.plain }}"><span>{{ s.text }}</span></sc-if><sc-if value="{{ s.bold }}"><strong style="font-weight:600;color:#e6e8ec">{{ s.text }}</strong></sc-if><sc-if value="{{ s.code }}"><span style="font-family:'Geist Mono',monospace;font-size:.88em;padding:1px 5px;border-radius:4px;background:#1e222a;color:#e6e8ec">{{ s.text }}</span></sc-if></sc-for></div></sc-if>
+                <sc-if value="{{ bl.li }}"><div style="display:flex;gap:11px;font-size:14px;line-height:1.7;color:#c3c8d1;margin:0 0 6px"><span style="width:4px;height:4px;border-radius:50%;background:#5c6370;flex:none;margin-top:10.5px"></span><div style="min-width:0"><sc-for list="{{ bl.segs }}" as="s"><sc-if value="{{ s.link }}"><span onClick="{{ s.go }}" style="cursor:pointer;padding:1px 7px;border-radius:5px;font-weight:500;color:{{ s.c }};background:{{ s.bg }};border:1px {{ s.bs }} {{ s.bd }}" style-hover="background:rgba(59,130,246,.26)">{{ s.text }}</span></sc-if><sc-if value="{{ s.plain }}"><span>{{ s.text }}</span></sc-if><sc-if value="{{ s.bold }}"><strong style="font-weight:600;color:#e6e8ec">{{ s.text }}</strong></sc-if><sc-if value="{{ s.code }}"><span style="font-family:'Geist Mono',monospace;font-size:.88em;padding:1px 5px;border-radius:4px;background:#1e222a;color:#e6e8ec">{{ s.text }}</span></sc-if></sc-for></div></div></sc-if>
+                <sc-if value="{{ bl.quote }}"><div style="font-size:14px;line-height:1.7;color:#8b92a0;margin:16px 0;padding:2px 0 2px 14px;border-left:2px solid #2a303a"><sc-for list="{{ bl.segs }}" as="s"><sc-if value="{{ s.link }}"><span onClick="{{ s.go }}" style="cursor:pointer;padding:1px 7px;border-radius:5px;font-weight:500;color:{{ s.c }};background:{{ s.bg }};border:1px {{ s.bs }} {{ s.bd }}">{{ s.text }}</span></sc-if><sc-if value="{{ s.plain }}"><span>{{ s.text }}</span></sc-if><sc-if value="{{ s.bold }}"><strong style="font-weight:600;color:#e6e8ec">{{ s.text }}</strong></sc-if><sc-if value="{{ s.code }}"><span style="font-family:'Geist Mono',monospace">{{ s.text }}</span></sc-if></sc-for></div></sc-if>
+              </div>
+            </sc-for>
+
+            <div style="margin-top:30px;padding-top:16px;border-top:1px solid #1e222a">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                <span style="font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:#8b92a0">Backlinks</span>
+                <span style="font-size:11px;font-family:'Geist Mono',monospace;color:#555c69">{{ backCount }}</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:1px">
+                <sc-for list="{{ backlinks }}" as="bk" hint-placeholder-count="3">
+                  <div onClick="{{ bk.open }}" style="display:flex;align-items:center;gap:9px;height:30px;padding:0 8px;border-radius:6px;cursor:pointer;color:#c3c8d1;font-size:13px" style-hover="background:#1c2029;color:#e6e8ec">
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#3b82f6" stroke-width="1.3" stroke-linecap="round" style="flex:none"><path d="M5 7l2-2M4.2 5.3L3 6.5a1.9 1.9 0 0 0 2.7 2.7L6.9 8M7.8 6.7L9 5.5A1.9 1.9 0 0 0 6.3 2.8L5.1 4"></path></svg>
+                    <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ bk.title }}</span>
+                    <span style="font-family:'Geist Mono',monospace;font-size:10.5px;color:#555c69">{{ bk.folder }}</span>
+                  </div>
+                </sc-for>
+                <sc-if value="{{ noBacklinks }}"><div style="padding:6px 8px;font-size:12.5px;color:#5c6370">No notes link here yet.</div></sc-if>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isEdit }}" hint-placeholder-val="{{ false }}">
+          <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:20px 26px 20px">
+            <input value="{{ titleDraft }}" readOnly="{{ titleLocked }}" title="{{ titleHint }}" onChange="{{ onTitle }}" onKeyDown="{{ onKey }}" placeholder="Note title" style="width:100%;background:transparent;border:none;outline:none;padding:0;font-family:inherit;font-size:22px;font-weight:600;letter-spacing:-0.015em;color:#e6e8ec">
+            <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:#555c69;font-family:'Geist Mono',monospace">
+              <span>{{ crumbFolder }}/{{ fileName }}.md</span>
+              <sc-if value="{{ dirty }}"><span style="color:#38bdf8">● unsaved</span></sc-if>
+            </div>
+            <textarea value="{{ draft }}" onChange="{{ onDraft }}" onKeyDown="{{ onKey }}" placeholder="Start writing… link ideas with [[Note Title]]" style="flex:1;min-height:0;width:100%;resize:none;scrollbar-width:thin;scrollbar-color:#232832 transparent;background:#0f1115;border:1px solid #1e222a;border-radius:8px;outline:none;padding:14px 16px;font-family:'Geist Mono',monospace;font-size:12.75px;line-height:1.75;color:#c9ced6;tab-size:2" style-focus="border-color:rgba(59,130,246,.45)"></textarea>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </div>
+
+  <sc-if value="{{ confirmOpen }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ cancelDelete }}" style="position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,7,9,.66)">
+      <div role="alertdialog" aria-modal="true" aria-label="Delete note" onClick="{{ holdDialog }}" style="width:360px;max-width:100%;padding:18px;border-radius:12px;background:#161920;border:1px solid #262b35;box-shadow:0 24px 60px rgba(0,0,0,.55)">
+        <div style="font-size:14.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere">Delete “{{ delTitle }}”?</div>
+        <div style="margin-top:8px;font-size:12.5px;line-height:1.55;color:#8b92a0">{{ delMsg }}</div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px">
+          <button ref="{{ cancelRef }}" onClick="{{ cancelDelete }}" style="height:30px;padding:0 14px;border-radius:6px;border:1px solid #262b35;background:transparent;color:#e6e8ec;font-size:12.5px;font-weight:500;cursor:pointer" style-hover="background:#1e222a">Cancel</button>
+          <button onClick="{{ confirmDelete }}" style="height:30px;padding:0 14px;border-radius:6px;border:1px solid #dc2626;background:#dc2626;color:#ffffff;font-size:12.5px;font-weight:500;cursor:pointer" style-hover="background:#b91c1c;border-color:#b91c1c">Delete</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  canvasRef = React.createRef();
+  stageRef = React.createRef();
+  cancelRef = React.createRef();
+  NEW_FOLDER = 'reference/lens-notes';
+  EMPTY = { name: 'Personal Memory', source: '', exists: true, folders: [], notes: [], edges: [], signature: null };
+  state = {
+    nets: {}, list: [], book: 'personal', tab: 'tree', booksOn: false,
+    filter: '', closed: {}, selectedId: null, fresh: null, editorOpen: false, mode: 'preview', draft: '', titleDraft: '',
+    base: '', baseHash: null, graphMode: 'global', sideOpen: true, ver: 0, toast: null, toastShow: false, toastProg: 0, confirm: null
+  };
+
+  net(s = this.state) { return s.nets[s.book] || this.EMPTY; }
+  noteOf(s = this.state) {
+    if (s.fresh) return { id: null, name: s.titleDraft || 'Untitled', title: s.titleDraft || 'Untitled', folder: s.fresh.folder, body: s.draft, raw: '', links: {}, out: [], backlinks: [], mtime: null, live: false };
+    return this.net(s).notes.find(n => n.id === s.selectedId);
+  }
+  isDirty(s = this.state) {
+    if (s.fresh) return true;
+    return s.editorOpen && !!s.selectedId && s.draft !== s.base;
+  }
+  mayLeave() { return !this.isDirty() || window.confirm('Discard the unsaved changes in this note?'); }
+
+  async api(path, body) {
+    const init = body === undefined ? { cache: 'no-store' }
+      : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Lens': '1' }, body: JSON.stringify(body) };
+    const res = await fetch(path, init);
+    const data = await res.json();
+    data.status = res.status;
+    return data;
+  }
+
+  async refreshList() {
+    const data = await this.api('/api/networks');
+    if (data.status !== 200) throw new Error(data.error);
+    const books = data.booksEnabled ? data.books : [];
+    const gone = this.state.book !== 'personal' && !books.some(b => b.slug === this.state.book);
+    this.setState({ list: [data.personal, ...books], booksOn: data.booksEnabled });
+    if (gone) this.showNet('personal', true);
+  }
+
+  async load(slug) {
+    const data = await this.api('/api/graph?network=' + encodeURIComponent(slug));
+    if (data.status !== 200) throw new Error(data.error);
+    this.apply(slug, data);
+  }
+
+  // Folds a fresh graph from disk into the page, keeping unsaved typing.
+  apply(slug, data) {
+    this.setState(s => {
+      const old = s.nets[slug];
+      if (old && old.signature === data.signature) return null;
+      const before = new Map((old ? old.notes : []).map(n => [n.id, n.hash]));
+      const touched = this.changed[slug] || (this.changed[slug] = new Set());
+      let changedNow = false;
+      if (old) data.nodes.forEach(n => { if (before.get(n.id) !== n.hash) { touched.add(n.id); changedNow = true; } });
+      const notes = data.nodes.map(n => ({ ...n, live: n.live || touched.has(n.id) }));
+      const next = { name: data.name, source: data.source, exists: data.exists, folders: data.folders, notes, edges: data.edges, signature: data.signature };
+      const patch = { nets: { ...s.nets, [slug]: next }, ver: s.ver + 1 };
+      if (!old) this._fit = true;
+      if (changedNow && this.g) { this.g.pulse = performance.now(); this.g.alpha = Math.max(this.g.alpha, 0.35); }
+      if (slug === s.book && s.selectedId && !s.fresh) {
+        const note = notes.find(n => n.id === s.selectedId), clean = s.draft === s.base;
+        if (note && clean) Object.assign(patch, { draft: note.raw, base: note.raw, baseHash: note.hash, titleDraft: note.title });
+        else if (!note && clean) Object.assign(patch, { selectedId: null, editorOpen: false });
+      }
+      return patch;
+    });
+  }
+
+  async poll() {
+    try {
+      const slug = this.state.book;
+      const data = await this.api('/api/state?network=' + encodeURIComponent(slug));
+      if (data.status !== 200) { await this.refreshList(); return; }
+      if (data.registry !== this.registry) { await this.refreshList(); this.registry = data.registry; }
+      const net = this.state.nets[slug];
+      if (!net || net.signature !== data.signature) { await this.load(slug); await this.refreshList(); }
+      this.offline = false;
+    } catch (err) {
+      console.error('sync', err && err.message);
+      if (!this.offline) this.toast({ title: 'Server unreachable', msg: 'Start it again with the Lens button, or run python mod/server.py --ensure.' }, 6000);
+      this.offline = true;
+    } finally {
+      if (!this.stopped) this._poll = setTimeout(() => this.poll(), 2000);
+    }
+  }
+
+  showNet(slug, force) {
+    if (slug === this.state.book) { this.setState({ tab: 'tree' }); return; }
+    if (!force && !this.mayLeave()) return;
+    this._fit = true;
+    // Drop the cached copy so the graph and tree are read from disk again.
+    this.setState(s => { const nets = { ...s.nets }; delete nets[slug];
+      return { nets, book: slug, tab: 'tree', selectedId: null, fresh: null, editorOpen: false, filter: '', draft: '', base: '', baseHash: null }; },
+      () => this.load(slug).catch(err => this.toast({ title: 'Could not open the library', msg: err.message })));
+  }
+
+  componentDidMount() {
+    this.changed = {}; this.registry = undefined; this.stopped = false; this.deleted = [];
+    this.initGraph();
+    this._key = e => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (this.state.confirm) {
+        // Nothing else reacts behind the dialog.
+        if (e.key === 'Escape') this.setState({ confirm: null });
+        if (e.key === 'Escape' || (mod && (this.isKey(e, 's') || this.isKey(e, 'z')))) e.preventDefault();
+        return;
+      }
+      if (e.key === 'Escape' && this.state.editorOpen && document.activeElement?.tagName !== 'TEXTAREA') this.setState({ editorOpen: false });
+      if (mod && this.isKey(e, 's') && this.state.editorOpen) { e.preventDefault(); this.save(); }
+      // In a text box Ctrl+Z stays the browser's own undo of typing.
+      if (mod && !e.shiftKey && this.isKey(e, 'z') && !e.target.closest?.('input:not([readonly]),textarea')) { e.preventDefault(); this.undoDelete(); }
+    };
+    window.addEventListener('keydown', this._key);
+    this._leave = e => { if (this.isDirty()) { e.preventDefault(); e.returnValue = ''; } };
+    window.addEventListener('beforeunload', this._leave);
+    this.poll();
+  }
+  componentWillUnmount() {
+    this.stopped = true;
+    cancelAnimationFrame(this._raf); this._ro?.disconnect(); window.removeEventListener('keydown', this._key);
+    window.removeEventListener('beforeunload', this._leave); clearTimeout(this._tt); clearTimeout(this._poll);
+  }
+  componentDidUpdate() {
+    // The runtime passes only the previous props, so the previous state is kept here.
+    const s = this.state, ps = this._prev || { book: 'personal', graphMode: 'global', selectedId: null, ver: 0 };
+    this._prev = s;
+    const bookCh = ps.book !== s.book, modeCh = ps.graphMode !== s.graphMode;
+    const localSel = s.graphMode === 'local' && ps.selectedId !== s.selectedId && s.selectedId;
+    if (bookCh || modeCh || localSel || ps.ver !== s.ver) {
+      const fit = bookCh || modeCh || !!localSel || !!this._fit;
+      if (s.nets[s.book]) this._fit = false;
+      this.rebuild(fit, false);
+    }
+  }
+
+  initGraph() {
+    const g = this.g = { nodes: [], links: [], cache: new Map(), adj: new Map(), cam: { x: 0, y: 0, k: 1 }, tc: { x: 0, y: 0, k: 1 },
+      labelA: 1, hover: null, drag: null, pan: null, anchor: null, alpha: 1, alphaT: 0, w: 1, h: 1, dpr: 1, pulse: 0, autoFit: 0 };
+    this._bind = cv => this.bindCanvas(cv);
+    const loop = () => {
+      try {
+        const cv = this.canvasRef.current, st = this.stageRef.current;
+        if (cv && st) {
+          if (cv !== this._cv) { this._cv = cv; this._ctx = cv.getContext('2d'); this.bindCanvas(cv); }
+          const dpr = window.devicePixelRatio || 1, w = st.clientWidth, h = st.clientHeight;
+          if (w !== g.w || h !== g.h || dpr !== g.dpr || cv.width !== Math.round(w * dpr)) {
+            const first = g.w <= 1; g.dpr = dpr; g.w = w; g.h = h; cv.width = Math.max(1, Math.round(w * dpr)); cv.height = Math.max(1, Math.round(h * dpr));
+            if (first && w > 1) this.rebuild(true, true);
+          }
+          this.physics(); this.draw(this._ctx);
+        }
+      } catch (err) { console.error('graph', err && err.message, err && err.stack); }
+      this._raf = requestAnimationFrame(loop);
+    };
+    loop();
+  }
+
+  bindCanvas(cv) {
+    const g = this.g;
+    const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    const world = p => ({ x: (p.x - g.w / 2) / g.cam.k + g.cam.x, y: (p.y - g.h / 2) / g.cam.k + g.cam.y });
+    const hit = p => { const w = world(p); let best = null, bd = Infinity;
+      for (const n of g.nodes) { const d = Math.hypot(n.x - w.x, n.y - w.y), lim = n.r + 5 / g.cam.k; if (d < lim && d < bd) { bd = d; best = n; } } return best; };
+    cv.addEventListener('pointerdown', e => {
+      const p = pos(e), n = hit(p); cv.setPointerCapture(e.pointerId);
+      if (n) { g.drag = { node: n, sx: p.x, sy: p.y, moved: false }; const w = world(p); g.drag.ox = n.x - w.x; g.drag.oy = n.y - w.y; }
+      else { g.pan = { sx: p.x, sy: p.y, cx: g.cam.x, cy: g.cam.y, moved: false }; cv.style.cursor = 'grabbing'; }
+    });
+    cv.addEventListener('pointermove', e => {
+      const p = pos(e);
+      if (g.drag) {
+        if (Math.hypot(p.x - g.drag.sx, p.y - g.drag.sy) > 3) g.drag.moved = true;
+        if (g.drag.moved) { const w = world(p), n = g.drag.node; n.fx = w.x + g.drag.ox; n.fy = w.y + g.drag.oy; g.alphaT = 0.3; g.alpha = Math.max(g.alpha, 0.3); cv.style.cursor = 'grabbing'; }
+      } else if (g.pan) {
+        const dx = p.x - g.pan.sx, dy = p.y - g.pan.sy; if (Math.hypot(dx, dy) > 3) g.pan.moved = true;
+        g.anchor = null; g.autoFit = 0; g.cam.x = g.tc.x = g.pan.cx - dx / g.cam.k; g.cam.y = g.tc.y = g.pan.cy - dy / g.cam.k; g.tc.k = g.cam.k;
+      } else { g.hover = hit(p); cv.style.cursor = g.hover ? 'pointer' : 'default'; }
+    });
+    const up = e => {
+      if (g.drag) { const n = g.drag.node; if (!g.drag.moved) this.select(n.id, false); n.fx = n.fy = undefined; g.alphaT = 0; g.drag = null; }
+      g.pan = null; const p = pos(e); g.hover = hit(p); cv.style.cursor = g.hover ? 'pointer' : 'default';
+    };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('pointerleave', () => { if (!g.drag) g.hover = null; });
+    cv.addEventListener('wheel', e => {
+      e.preventDefault(); const p = pos(e), tc = g.tc, c = g.cam;
+      const wx = (p.x - g.w / 2) / c.k + c.x, wy = (p.y - g.h / 2) / c.k + c.y;
+      tc.k = Math.min(4, Math.max(0.15, tc.k * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018))));
+      g.anchor = { sx: p.x, sy: p.y, wx, wy }; g.autoFit = 0;
+    }, { passive: false });
+  }
+
+  rebuild(fit, instant) {
+    const g = this.g; if (!g) return;
+    const s = this.state, net = this.net(s), notes = net.notes, ids = new Set(notes.filter(n => !n.system).map(n => n.id));
+    const adj = new Map(notes.map(n => [n.id, new Set()]));
+    net.edges.forEach(([a, b]) => { adj.get(a).add(b); adj.get(b).add(a); });
+    let vis = ids;
+    if (s.graphMode === 'local') {
+      let f = s.selectedId; if (!ids.has(f)) f = ([...adj].sort((a, b) => b[1].size - a[1].size)[0] || [])[0];
+      vis = new Set(f ? [f, ...adj.get(f)] : []);
+    }
+    const key = t => s.book + '::' + t; let seeded = 0, i = 0; const nodes = [];
+    notes.forEach(n => {
+      if (!vis.has(n.id)) return;
+      let o = g.cache.get(key(n.id));
+      if (!o) {
+        seeded++; const nb = [...adj.get(n.id)].map(id => g.cache.get(key(id))).find(Boolean);
+        let x, y; if (nb) { x = nb.x + (Math.random() - .5) * 50; y = nb.y + (Math.random() - .5) * 50; }
+        else { const a = i * 2.39996, r = 26 * Math.sqrt(i + 1); x = Math.cos(a) * r; y = Math.sin(a) * r; }
+        o = { id: n.id, x, y, vx: 0, vy: 0, a: 0, h: 0 }; g.cache.set(key(n.id), o);
+      }
+      o.label = n.title.length > 34 ? n.title.slice(0, 33) + '…' : n.title; o.deg = adj.get(n.id).size; o.r = 3.6 + Math.sqrt(o.deg) * 2.4; o.live = n.live; nodes.push(o); i++;
+    });
+    const m = new Map(nodes.map(n => [n.id, n])), links = [];
+    net.edges.forEach(([a, b]) => { if (m.has(a) && m.has(b)) links.push({ s: m.get(a), t: m.get(b), h: 0 }); });
+    g.nodes = nodes; g.links = links; g.adj = adj; g.hover = null;
+    g.alpha = Math.max(g.alpha, fit ? 0.8 : 0.25);
+    if (fit && seeded > nodes.length * 0.4) { for (let k = 0; k < 260; k++) this.physics(true); g.alpha = 0.1; }
+    if (fit) { this.fitCam(instant); g.autoFit = instant ? 0 : 50; }
+  }
+
+  physics(force) {
+    const g = this.g, N = g.nodes; g.alpha += (g.alphaT - g.alpha) * 0.0228;
+    const a = force ? Math.max(g.alpha, 0.05) : g.alpha; if (a < 0.002 && !g.drag) return;
+    for (let i = 0; i < N.length; i++) { const p = N[i];
+      for (let j = i + 1; j < N.length; j++) { const q = N[j];
+        let dx = p.x - q.x, dy = p.y - q.y, d2 = dx * dx + dy * dy;
+        if (d2 < 1) { dx = Math.random() - .5; dy = Math.random() - .5; d2 = 1; }
+        if (d2 > 200000) continue; const f = 260 * a / d2;
+        p.vx += dx * f; p.vy += dy * f; q.vx -= dx * f; q.vy -= dy * f; } }
+    for (const l of g.links) {
+      const dx = l.t.x - l.s.x, dy = l.t.y - l.s.y, d = Math.hypot(dx, dy) || 1;
+      const L = 46 + (l.s.r + l.t.r) * 1.4, k = (d - L) / d * a * 0.32;
+      l.s.vx += dx * k * 0.5; l.s.vy += dy * k * 0.5; l.t.vx -= dx * k * 0.5; l.t.vy -= dy * k * 0.5;
+    }
+    for (const n of N) {
+      n.vx -= n.x * 0.02 * a; n.vy -= n.y * 0.02 * a;
+      if (n.fx !== undefined) { n.x = n.fx; n.y = n.fy; n.vx = n.vy = 0; continue; }
+      n.vx *= 0.6; n.vy *= 0.6; n.x += n.vx; n.y += n.vy;
+    }
+    if (force) g.alpha = Math.max(0.05, g.alpha * 0.985);
+  }
+
+  fitCam(instant) {
+    const g = this.g; if (!g.nodes.length) return;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    g.nodes.forEach(n => { x0 = Math.min(x0, n.x - n.r); y0 = Math.min(y0, n.y - n.r); x1 = Math.max(x1, n.x + n.r); y1 = Math.max(y1, n.y + n.r + 14); });
+    const k = Math.max(0.35, Math.min(1.7, Math.min((g.w - 140) / Math.max(1, x1 - x0), (g.h - 140) / Math.max(1, y1 - y0))));
+    g.tc = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, k }; g.anchor = null;
+    if (instant) g.cam = { ...g.tc };
+  }
+
+  centerOn(id) {
+    const g = this.g; if (!g) return; const n = g.cache.get(this.state.book + '::' + id);
+    if (n && this.state.graphMode === 'global') { g.anchor = null; g.autoFit = 0; g.tc.x = n.x; g.tc.y = n.y; g.tc.k = Math.max(g.tc.k, 0.9); }
+  }
+
+  draw(ctx) {
+    const g = this.g, c = g.cam, t = g.tc, W = g.w, H = g.h, d = g.dpr;
+    if (g.autoFit > 0) { g.autoFit--; this.fitCam(false); }
+    if (g.anchor) { c.k += (t.k - c.k) * 0.2; c.x = g.anchor.wx - (g.anchor.sx - W / 2) / c.k; c.y = g.anchor.wy - (g.anchor.sy - H / 2) / c.k; t.x = c.x; t.y = c.y;
+      if (Math.abs(t.k - c.k) < 0.0005) { c.k = t.k; g.anchor = null; } }
+    else { c.x += (t.x - c.x) * 0.14; c.y += (t.y - c.y) * 0.14; c.k += (t.k - c.k) * 0.14; }
+    const lt = Math.min(1, Math.max(0, (c.k - 0.62) / 0.16)); g.labelA += (lt - g.labelA) * 0.12;
+    ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = '#0f1115'; ctx.fillRect(0, 0, W, H);
+    if (true) {
+      const sp = 28 * c.k; if (sp > 9) {
+        ctx.fillStyle = 'rgba(255,255,255,0.035)';
+        const ox = ((-c.x * c.k + W / 2) % sp + sp) % sp, oy = ((-c.y * c.k + H / 2) % sp + sp) % sp;
+        for (let x = ox; x < W; x += sp) for (let y = oy; y < H; y += sp) ctx.fillRect(x - .5, y - .5, 1, 1);
+      }
+    }
+    const SX = x => (x - c.x) * c.k + W / 2, SY = y => (y - c.y) * c.k + H / 2;
+    const focus = g.drag ? g.drag.node : g.hover, nb = focus ? g.adj.get(focus.id) : null, sel = this.state.editorOpen ? this.state.selectedId : null;
+    for (const n of g.nodes) { const inN = focus && (n === focus || nb.has(n.id)); const ta = focus ? (inN ? 1 : 0.15) : 1;
+      n.a += (ta - n.a) * 0.16; n.h += ((inN ? 1 : 0) - n.h) * 0.18; }
+    const mix = (A, B, k) => A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(',');
+    const EDGE = [139, 146, 160], COB = [59, 130, 246], BASE = [111, 119, 135], HUB = [167, 175, 189], WHITE = [230, 232, 236], CYAN = [56, 189, 248], MUTED = [139, 146, 160];
+    ctx.lineCap = 'round';
+    for (const l of g.links) {
+      const hi = focus && (l.s === focus || l.t === focus) ? 1 : 0; l.h += (hi - l.h) * 0.18;
+      const al = Math.min(l.s.a, l.t.a); ctx.strokeStyle = 'rgba(' + mix(EDGE, COB, l.h) + ',' + ((0.24 + 0.62 * l.h) * Math.max(al, l.h)) + ')';
+      ctx.lineWidth = 1 + 0.6 * l.h; ctx.beginPath(); ctx.moveTo(SX(l.s.x), SY(l.s.y)); ctx.lineTo(SX(l.t.x), SY(l.t.y)); ctx.stroke();
+    }
+    const now = performance.now(), pt = g.pulse ? (now - g.pulse) / 2400 : 2; if (pt > 1) g.pulse = 0;
+    const sc = Math.pow(c.k, 0.65);
+    for (const n of g.nodes) {
+      const X = SX(n.x), Y = SY(n.y), R = n.r * sc, isF = n === focus, isS = n.id === sel;
+      ctx.globalAlpha = n.a;
+      const base = n.deg >= 5 ? HUB : BASE; const col = (isF || isS) ? CYAN : base.map((v, i) => v + (WHITE[i] - v) * n.h);
+      if (isF || isS) { ctx.shadowBlur = 18; ctx.shadowColor = 'rgba(56,189,248,0.85)'; }
+      else if (n.h > 0.02) { ctx.shadowBlur = 10 * n.h; ctx.shadowColor = 'rgba(59,130,246,0.7)'; }
+      ctx.fillStyle = 'rgb(' + col.map(Math.round).join(',') + ')'; ctx.beginPath(); ctx.arc(X, Y, R, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      if (n.h > 0.02 && !isF) { ctx.strokeStyle = 'rgba(59,130,246,' + 0.8 * n.h + ')'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(X, Y, R + 2.5, 0, Math.PI * 2); ctx.stroke(); }
+      if (isS) { ctx.strokeStyle = 'rgba(56,189,248,0.45)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(X, Y, R + 4.5, 0, Math.PI * 2); ctx.stroke(); }
+      if (n.live) {
+        if (pt <= 1) for (const off of [0, 0.3]) { const q = pt - off; if (q < 0 || q > 0.7) continue; const qq = q / 0.7;
+          ctx.strokeStyle = 'rgba(16,185,129,' + (1 - qq) * 0.7 + ')'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(X, Y, R + 3 + qq * 26, 0, Math.PI * 2); ctx.stroke(); }
+        ctx.fillStyle = '#10b981'; ctx.strokeStyle = '#0f1115'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X + R * 0.74, Y - R * 0.74, Math.max(2, 2.4 * Math.min(1.3, sc)), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (const n of g.nodes) {
+      const isF = n === focus, isS = n.id === sel;
+      const la = Math.max(g.labelA, n.h, isS ? 1 : 0) * (isS ? 1 : n.a); if (la < 0.02) continue;
+      const X = SX(n.x), Y = SY(n.y), R = n.r * sc;
+      ctx.globalAlpha = la; ctx.font = (isF || isS || n.deg >= 5 ? '500 ' : '400 ') + (n.deg >= 5 ? 11.5 : 11) + "px Geist, system-ui, sans-serif";
+      ctx.fillStyle = isF || isS ? '#e6e8ec' : 'rgb(' + mix(MUTED, WHITE, n.h) + ')'; ctx.fillText(n.label, X, Y + R + 6);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  select(id, center) {
+    const n = this.net().notes.find(x => x.id === id); if (!n) return;
+    if (id !== this.state.selectedId || this.state.fresh) {
+      if (!this.mayLeave()) return;
+      this.setState({ selectedId: id, fresh: null, editorOpen: true, mode: 'preview', draft: n.raw, base: n.raw, baseHash: n.hash, titleDraft: n.title });
+    } else this.setState({ editorOpen: true });
+    if (center) this.centerOn(id);
+  }
+  createNote(title) {
+    if (!this.mayLeave()) return;
+    const s = this.state, net = this.net(s);
+    if (!s.nets[s.book]) return;
+    const taken = new Set(net.notes.map(n => n.title.toLowerCase()));
+    if (!title) { let i = 1; title = 'Untitled'; while (taken.has(title.toLowerCase())) title = 'Untitled ' + (++i); }
+    const anchor = net.notes.find(n => n.id === s.selectedId) || net.notes[0];
+    const body = 'Start writing here.' + (anchor ? ' Connect it to [[' + anchor.name + ']].' : '') + '\n';
+    this.setState({ fresh: { folder: s.book === 'personal' ? this.NEW_FOLDER : '' }, selectedId: null, editorOpen: true, mode: 'edit',
+      draft: body, base: '', baseHash: null, titleDraft: title });
+  }
+  async save() {
+    const s = this.state, note = this.noteOf(s);
+    if (!note || this.saving || !this.isDirty({ ...s, editorOpen: true })) return;
+    const book = s.book, sent = s.draft;
+    this.saving = true;
+    try {
+      const data = await this.api('/api/note', s.fresh
+        ? { network: book, title: s.titleDraft.trim(), folder: s.fresh.folder, content: sent }
+        : { network: book, id: s.selectedId, content: sent, baseHash: s.baseHash });
+      if (data.status === 409 && data.conflict) {
+        this.setState({ baseHash: data.hash });
+        this.toast({ title: 'Changed on disk', msg: 'Another app edited this note. Press Save again to overwrite it with your text.' }, 7000);
+        return;
+      }
+      if (data.status !== 200) { this.toast({ title: 'Not saved', msg: data.error }, 6000); return; }
+      const saved = data.graph.nodes.find(n => n.id === data.id);
+      (this.changed[book] || (this.changed[book] = new Set())).add(data.id);
+      if (this.state.book === book) this.setState(now => ({
+        fresh: null, selectedId: data.id, base: saved.raw, baseHash: saved.hash, titleDraft: saved.title,
+        draft: now.draft === sent ? saved.raw : now.draft
+      }), () => this.apply(book, data.graph));
+      this.toast({ save: true, title: 'Saved', msg: data.id + ' written to disk' });
+      this.refreshList().catch(() => {});
+    } catch (err) {
+      this.toast({ title: 'Not saved', msg: err.message }, 6000);
+    } finally { this.saving = false; }
+  }
+  // A non-Latin layout (Arabic, say) reports its own letter, so the physical key counts too.
+  isKey(e, letter) { return e.key.toLowerCase() === letter || (e.code === 'Key' + letter.toUpperCase() && !/^[a-z]$/i.test(e.key)); }
+  askDelete() {
+    const s = this.state, note = this.noteOf(s);
+    if (!note || s.fresh) return;
+    this.setState({ confirm: { book: s.book, id: note.id, title: note.title, hash: note.hash, links: note.backlinks.length, dirty: this.isDirty() } },
+      () => setTimeout(() => this.cancelRef.current?.focus(), 0));
+  }
+  async remove(t) {
+    this.setState({ confirm: null });
+    if (!t || this.saving) return;
+    this.saving = true;
+    try {
+      const data = await this.api('/api/delete', { network: t.book, id: t.id, baseHash: t.hash });
+      if (data.status !== 200) {
+        this.toast({ title: 'Not deleted', msg: data.error + (data.conflict ? ' Check the note, then delete it again.' : '') }, 7000);
+        await this.load(t.book);
+        return;
+      }
+      this.deleted.push({ title: t.title, trash: data.trash });
+      this.setState(now => now.book === t.book && now.selectedId === t.id
+        ? { selectedId: null, editorOpen: false, draft: '', base: '', baseHash: null } : null, () => this.apply(t.book, data.graph));
+      this.toast({ save: true, title: 'Deleted', msg: '“' + t.title + '” deleted. Press Ctrl+Z to bring it back.' }, 8000);
+      this.refreshList().catch(() => {});
+    } catch (err) {
+      this.toast({ title: 'Not deleted', msg: err.message }, 6000);
+    } finally { this.saving = false; }
+  }
+  // Brings back the notes deleted on this page, newest first.
+  async undoDelete() {
+    const last = this.deleted[this.deleted.length - 1];
+    if (!last) { this.toast({ title: 'Nothing to undo', msg: 'Ctrl+Z brings back notes deleted since this page was opened.' }); return; }
+    if (this.saving) return;
+    this.saving = true;
+    try {
+      const data = await this.api('/api/restore', { trash: last.trash });
+      // A refusal will not change on a retry; drop it so older deletes stay reachable.
+      if (data.status < 500) this.deleted.pop();
+      if (data.status !== 200) { this.toast({ title: 'Not restored', msg: data.error }, 9000); return; }
+      const book = data.network, note = data.graph.nodes.find(n => n.id === data.id);
+      // Unsaved typing stays on screen; otherwise the restored note is opened.
+      const busy = this.isDirty({ ...this.state, editorOpen: true });
+      if (!busy && book !== this.state.book) this._fit = true;
+      this.setState(() => busy || !note ? null : { book, fresh: null, selectedId: note.id, editorOpen: true, mode: 'preview',
+        draft: note.raw, base: note.raw, baseHash: note.hash, titleDraft: note.title }, () => this.apply(book, data.graph));
+      this.toast({ save: true, title: 'Restored', msg: '“' + last.title + '” is back.' });
+      this.refreshList().catch(() => {});
+    } catch (err) {
+      this.toast({ title: 'Not restored', msg: err.message }, 6000);
+    } finally { this.saving = false; }
+  }
+  toast(t, ms = 3600) {
+    clearTimeout(this._tt);
+    this.setState({ toast: t, toastShow: true, toastProg: 0 });
+    if (t.prog) setTimeout(() => this.setState({ toastProg: 92 }), 30);
+    if (ms) this._tt = setTimeout(() => this.setState({ toastShow: false }), ms);
+  }
+  async dream() {
+    if (this.dreaming) { this.toast({ moon: true, prog: true, title: 'Dreaming…', msg: 'A consolidation pass is still running.' }, 0); return; }
+    this.dreaming = true;
+    this.toast({ moon: true, prog: true, title: 'Dreaming…', msg: 'Running mem sleep on your personal memory. This can take a few minutes.' }, 0);
+    try {
+      let job = await this.api('/api/dream', {});
+      if (job.status !== 202) throw new Error(job.error);
+      // The pass runs on the server; the page asks until it reports a final state.
+      let misses = 0;
+      while (job.state === 'running') {
+        await new Promise(done => setTimeout(done, 2000));
+        if (this.stopped) return;
+        try {
+          const next = await this.api('/api/dream');
+          if (next.status !== 200) throw new Error(next.error);
+          job = next; misses = 0;
+        } catch (err) { if (++misses >= 15) throw err; }
+      }
+      if (job.state === 'done') this.toast({ moon: true, title: 'Consolidation complete', msg: job.message }, 7000);
+      else if (job.state === 'failed') this.toast({ moon: true, title: 'Consolidation failed', msg: job.error }, 9000);
+      else this.toast({ moon: true, title: 'Consolidation interrupted', msg: 'The server restarted during the pass. Press Dream to run it again.' }, 9000);
+      await this.load(this.state.book);
+      if (this.g) { this.g.pulse = performance.now(); this.g.alpha = Math.max(this.g.alpha, 0.35); }
+    } catch (err) {
+      this.toast({ moon: true, title: 'Lost contact with the pass', msg: 'It may still be running. Changes appear here when it writes them. (' + err.message + ')' }, 9000);
+    } finally { this.dreaming = false; }
+  }
+  ago(t) {
+    if (!t) return 'not yet saved';
+    const s = Math.max(0, Date.now() / 1000 - t);
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.floor(s / 60) + 'm ago';
+    if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+    if (s < 172800) return 'yesterday';
+    if (s < 604800) return Math.floor(s / 86400) + 'd ago';
+    return Math.floor(s / 604800) + 'w ago';
+  }
+  blocksOf(note, text) {
+    const segsOf = txt => txt.split(/(\[\[[^\[\]]+\]\]|`[^`]+`|\*\*[^*]+\*\*)/).filter(Boolean).map(p => {
+      if (p.startsWith('[[') && p.endsWith(']]')) {
+        const [target, alias] = p.slice(2, -2).split('|');
+        const key = target.split('#')[0].trim().replace(/\\/g, '/').replace(/\.md$/i, '').toLowerCase(), id = note.links[key], ok = !!id;
+        return { link: true, text: (alias || target).trim(), go: () => ok ? this.select(id, true) : this.createNote(target.split('#')[0].trim()),
+          c: ok ? '#38bdf8' : '#8b92a0', bg: ok ? 'rgba(59,130,246,0.13)' : 'transparent', bd: ok ? 'rgba(56,189,248,0.28)' : '#3a404b', bs: ok ? 'solid' : 'dashed' }; }
+      if (p.length > 1 && p.startsWith('`') && p.endsWith('`')) return { code: true, text: p.slice(1, -1) };
+      if (p.length > 4 && p.startsWith('**') && p.endsWith('**')) return { bold: true, text: p.slice(2, -2) };
+      return { plain: true, text: p }; });
+    const out = [], lines = text.split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i].trim();
+      if (!l || /^(-{3,}|\*{3,})$/.test(l)) continue;
+      if (/^(```|~~~)/.test(l)) {
+        const fence = l.slice(0, 3), code = [];
+        while (++i < lines.length && !lines[i].trim().startsWith(fence)) code.push(lines[i]);
+        out.push({ pre: true, text: code.join('\n') }); continue;
+      }
+      if (l.startsWith('|')) {
+        const rows = [l];
+        while (i + 1 < lines.length && lines[i + 1].trim().startsWith('|')) rows.push(lines[++i].trim());
+        out.push({ pre: true, text: rows.filter(r => !/^[|\s:-]+$/.test(r)).map(r => r.replace(/^\||\|$/g, '').split('|').map(c => c.trim().replace(/\*\*|`/g, '')).join('   ·   ')).join('\n') }); continue;
+      }
+      const h = /^#{1,6}\s+(.*)$/.exec(l);
+      if (h) { if (!(out.length === 0 && h[1].trim() === note.title)) out.push({ h2: true, segs: segsOf(h[1]) }); }
+      else if (/^[-*+] /.test(l)) out.push({ li: true, segs: segsOf(l.slice(2)) });
+      else if (l.startsWith('>')) out.push({ quote: true, segs: segsOf(l.replace(/^>\s*/, '')) });
+      else out.push({ p: true, segs: segsOf(l) });
+    }
+    return out;
+  }
+  bodyOf(raw) { return raw.replace(/^---[ \t]*\n[\s\S]*?\n---[ \t]*(\n|$)/, ''); }
+
+  renderVals() {
+    const s = this.state, net = this.net(s), notes = net.notes;
+    const booksOn = s.booksOn, tab = booksOn ? s.tab : 'tree', q = s.filter.trim().toLowerCase();
+    const seg = on => on ? ['#262b36', '#e6e8ec'] : ['transparent', '#8b92a0'];
+    const tree = net.folders.map(f => {
+      const key = s.book + '/' + f; let files = notes.filter(n => n.folder === f);
+      if (q) files = files.filter(n => n.title.toLowerCase().includes(q) || n.name.toLowerCase().includes(q));
+      const open = q ? true : !s.closed[key];
+      return { name: f ? f + '/' : './', count: files.length, open, rot: open ? 90 : 0, empty: !!q && !files.length,
+        toggle: () => this.setState(p => ({ closed: { ...p.closed, [key]: !p.closed[key] } })),
+        files: files.map(n => { const act = s.editorOpen && n.id === s.selectedId;
+          return { name: n.name, live: n.live, bg: act ? 'rgba(59,130,246,0.15)' : 'transparent', hbg: act ? 'rgba(59,130,246,0.2)' : '#1c2029', color: act ? '#e6e8ec' : '#b4bac5', open: () => this.select(n.id, true) }; }) };
+    }).filter(f => !f.empty);
+    const books = s.list.map(b => { const act = b.slug === s.book;
+      return { name: b.name, nodes: b.nodes, links: b.links, src: b.exists ? b.source : 'folder missing', initials: b.initials,
+        bg: act ? 'rgba(59,130,246,0.08)' : '#0f1115', bd: act ? 'rgba(59,130,246,0.45)' : '#1e222a', hbd: act ? 'rgba(59,130,246,0.6)' : '#2c323d',
+        iconBg: act ? 'rgba(56,189,248,0.15)' : '#1e222a', iconC: act ? '#38bdf8' : '#8b92a0',
+        select: () => this.showNet(b.slug) }; });
+    const note = this.noteOf(s);
+    const blocks = note ? this.blocksOf(note, s.fresh || s.draft !== s.base ? this.bodyOf(s.draft) : note.body) : [];
+    const byId = new Map(notes.map(n => [n.id, n]));
+    const backlinks = note ? note.backlinks.map(id => byId.get(id)).filter(Boolean).map(n => ({ title: n.title, folder: (n.folder || '.') + '/', open: () => this.select(n.id, true) })) : [];
+    const open = s.editorOpen && !!note, dirty = !!note && this.isDirty({ ...s, editorOpen: true });
+    const [tTreeBg, tTreeC] = seg(tab === 'tree'), [tBooksBg, tBooksC] = seg(tab === 'books');
+    const [gGlobBg, gGlobC] = s.graphMode === 'global' ? ['rgba(59,130,246,0.22)', '#e6e8ec'] : ['transparent', '#8b92a0'];
+    const [gLocBg, gLocC] = s.graphMode === 'local' ? ['rgba(59,130,246,0.22)', '#e6e8ec'] : ['transparent', '#8b92a0'];
+    const [mPrevBg, mPrevC] = seg(s.mode === 'preview'), [mEditBg, mEditC] = seg(s.mode === 'edit');
+    const t = s.toast || {};
+    return {
+      netName: net.name, nodeCount: notes.filter(n => !n.system).length, linkCount: net.edges.length,
+      toggleSide: () => this.setState(p => ({ sideOpen: !p.sideOpen })), sideW: s.sideOpen ? 240 : 0, sideBd: s.sideOpen ? '#1e222a' : 'transparent',
+      newNote: () => this.createNote(), dream: () => this.dream(),
+      toggleEditor: () => {
+        if (open) { this.setState({ editorOpen: false }); return; }
+        if (note) { this.setState({ editorOpen: true }); return; }
+        const first = notes.find(n => /(^|-)index$/i.test(n.name)) || [...notes].sort((a, b) => b.out.length - a.out.length)[0];
+        if (first) this.select(first.id, true); else this.createNote();
+      },
+      edBtnBg: open ? 'rgba(59,130,246,0.14)' : 'transparent', edBtnBd: open ? 'rgba(59,130,246,0.38)' : '#262b35', edBtnC: open ? '#38bdf8' : '#8b92a0',
+      booksDisplay: booksOn ? 'block' : 'none', isTree: tab === 'tree', isBooks: tab === 'books', tabTree: () => this.setState({ tab: 'tree' }), tabBooks: () => this.setState({ tab: 'books' }),
+      tTreeBg, tTreeC, tBooksBg, tBooksC, filter: s.filter, onFilter: e => this.setState({ filter: e.target.value }),
+      tree, noMatch: !!q && !tree.length, books,
+      stageRef: this.stageRef, canvasRef: this.canvasRef,
+      toastY: s.toastShow ? 0 : -10, toastO: s.toastShow ? 1 : 0, toastMoon: !!t.moon, toastSave: !!t.save, toastTitle: t.title || '', toastMsg: t.msg || '',
+      toastProg: t.prog ? s.toastProg : 0, toastProgT: t.prog && s.toastProg ? 'width 90s cubic-bezier(.05,.7,.2,1)' : 'none',
+      setGlobal: () => this.setState({ graphMode: 'global' }), setLocal: () => this.setState({ graphMode: 'local' }), gGlobBg, gGlobC, gLocBg, gLocC,
+      fit: () => { if (this.g) { this.g.autoFit = 0; this.fitCam(false); } },
+      edPos: 'relative', edW: open ? 400 : 0, edX: '0', edBd: open ? '#1e222a' : 'transparent', edShadow: 'none',
+      crumbFolder: note ? (note.folder || '.') : '', noteTitle: note ? note.title : '', noteMod: note ? this.ago(note.mtime) : '', noteLive: !!note?.live,
+      fileName: note ? (s.fresh ? (s.titleDraft || 'Untitled') : note.name) : '',
+      titleLocked: !s.fresh, titleHint: s.fresh ? 'Title of the new note' : 'The file keeps its name. Edit the heading in the text below.',
+      outCount: note ? note.out.length : 0,
+      setPreview: () => this.setState({ mode: 'preview' }), setEdit: () => this.setState({ mode: 'edit' }), mPrevBg, mPrevC, mEditBg, mEditC,
+      save: () => this.save(), saveBg: dirty ? '#3b82f6' : 'transparent', saveC: dirty ? '#ffffff' : '#8b92a0', saveBd: dirty ? '#3b82f6' : '#262b35',
+      closeEditor: () => this.setState({ editorOpen: false }),
+      delDisplay: s.fresh ? 'none' : 'flex', askDelete: () => this.askDelete(), cancelRef: this.cancelRef,
+      confirmOpen: !!s.confirm, delTitle: s.confirm ? s.confirm.title : '',
+      delMsg: !s.confirm ? '' : 'The file moves to the Lens trash, and Ctrl+Z brings it back until you reload this page.'
+        + (s.confirm.links ? ' Notes linking to it: ' + s.confirm.links + '.' : '') + (s.confirm.dirty ? ' Your unsaved changes will be lost.' : ''),
+      cancelDelete: () => this.setState({ confirm: null }), holdDialog: e => e.stopPropagation(), confirmDelete: () => this.remove(this.state.confirm),
+      isPreview: s.mode === 'preview', isEdit: s.mode === 'edit', blocks, backlinks, backCount: backlinks.length, noBacklinks: !backlinks.length,
+      draft: s.draft, titleDraft: s.titleDraft, dirty,
+      onDraft: e => this.setState({ draft: e.target.value }), onTitle: e => this.setState({ titleDraft: e.target.value }),
+      onKey: e => { if ((e.metaKey || e.ctrlKey) && this.isKey(e, 's')) { e.preventDefault(); e.stopPropagation(); this.save(); } }
+    };
+  }
+}
+</script>
+</body>
+</html>

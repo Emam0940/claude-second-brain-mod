@@ -1,0 +1,5 @@
+{
+  "name": "second-brain-lens",
+  "owner": { "name": "claude-second-brain-mod" },
+  "plugins": [{ "name": "second-brain-lens", "source": "./" }]
+}

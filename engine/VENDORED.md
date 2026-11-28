@@ -1,0 +1,20 @@
+# Vendored engine
+
+This folder is [tigerless-labs/agent-memory](https://github.com/tigerless-labs/agent-memory)
+by Tigerless Labs, MIT licensed (see [LICENSE](LICENSE)), copied at commit `2648ba0`.
+
+## Local changes
+
+Second Brain Lens changes only how the Claude Code skill is chosen:
+
+- `packages/adapters/.../setup.py`: when `skills/second-brain-lens/SKILL.md` exists next to the
+  host settings, setup does not write the upstream skill.
+- `packages/adapters/.../doctor.py`: that replacement skill passes the skill check when it names
+  all six memory tools. The upstream skill is checked as before.
+- The checked-in copy of the upstream skill (`skills/`) and the one test that compared it were
+  removed. `mem skill` still prints the upstream text.
+- `tests/unit/test_host_setup.py` covers the replacement skill.
+- The "Skill" link at the top of `README.md` points to the replacement skill.
+
+The CLI (`mem`), the hooks (`mem-hook`), the MCP server (`mem-mcp`) and every tool name are
+unchanged.
