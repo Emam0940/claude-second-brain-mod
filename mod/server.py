@@ -29,7 +29,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 APP = "second-brain-lens"
-VERSION = "1.2.2"
+VERSION = "1.2.3"
 PORT = int(os.environ.get("LENS_PORT") or 7432)
 URL = f"http://localhost:{PORT}"
 HERE = pathlib.Path(__file__).resolve().parent
