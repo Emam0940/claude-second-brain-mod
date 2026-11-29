@@ -1,6 +1,6 @@
 ---
 name: second-brain-lens
-description: Long-term memory and Second Brain upkeep with the agent-memory store. Use at the start of every task (before the first file read, search or command) so earlier decisions and preferences are recalled; at the end of every task that changed files, ran commands or made a decision; when the user asks to set up their second brain; when user.md or soul.md is still a blank starter template; and when the user refers to a book in their knowledge networks.
+description: Long-term memory and Second Brain upkeep with the agent-memory store. Use at the start of every task (before the first file read, search or command) so earlier decisions and preferences are recalled; at the end of a task only when it produced a durable fact, decision, preference or correction; when the user asks to set up their second brain; when user.md or soul.md is still a blank starter template; and when the user refers to a book in their knowledge networks.
 ---
 
 # Second Brain Lens
@@ -31,7 +31,7 @@ Recall first, so an existing note is updated instead of duplicated.
 | The truth changed (a new decision, a new status) | `memory_record` with `supersedes`, or `memory_supersede` when both notes exist |
 | The user asks to remove a note | `memory_delete`, after confirming |
 
-- At the end of every task, add one line to `wiki-log` (`YYYY-MM-DD - what was done - outcome`), even when nothing durable was learned. Write a durable fact or decision as its own note as well.
+- Write only when something durable comes up: a fact, decision, preference or correction that a future task would need. Do not write a log line or a report after every task. Most tasks end with no write.
 - Prefer `memory_supersede` over `memory_delete`: the old value stays readable as history.
 - One note holds one thing that expires as a whole.
 - Write the abstract as the fact itself, in words someone would search for. Turn relative dates into absolute dates.

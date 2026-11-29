@@ -1,6 +1,6 @@
 {
   "name": "second-brain-lens",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "description": "One bottom-bar button that opens Second Brain Lens, a local web studio for your agent-memory store and book networks.",
   "license": "MIT",
   "types": "./types/index.d.ts"
