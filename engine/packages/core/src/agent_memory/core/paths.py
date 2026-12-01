@@ -24,6 +24,7 @@ DISTILL_LOCK_DIRNAME = "distill-locks"
 WRITE_JOBS_LOCK_FILENAME = "write-jobs.lock"
 TRACE_DIRNAME = "traces"
 MEMORY_SUFFIX = ".md"
+LIBRARY_DIRNAME = "books"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -120,6 +121,7 @@ class StoreLayout:
         return frozenset(
             {
                 ARCHIVE_DIRNAME,
+                LIBRARY_DIRNAME,
                 INDEX_DIRNAME,
                 STATE_DIRNAME,
                 self.config.storage.schemas_dirname,

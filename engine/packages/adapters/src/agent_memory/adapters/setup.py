@@ -219,11 +219,23 @@ def _merge_json_mcp(
     if store_root is not None:
         expected["env"] = {"AGENT_MEMORY_STORE": str(pathlib.Path(store_root).resolve())}
     existing = servers.get(MCP_SERVER)
+    if host == moments.HOST_CLAUDE_CODE:
+        expected["alwaysLoad"] = True
+        if isinstance(existing, dict):
+            existing = _as_claude_entry(existing)
     if existing is not None and existing != expected:
         raise ValidationError(
             [FieldError(f"settings.{key}.{MCP_SERVER}", "already exists with different values")]
         )
     servers[MCP_SERVER] = expected
+
+
+def _as_claude_entry(existing: dict[str, object]) -> dict[str, object]:
+    """`claude mcp add` names the transport `type`; an entry without `alwaysLoad` may gain it."""
+    entry = {"alwaysLoad": True, **existing}
+    if entry.get("type") == "stdio":
+        entry["transport"] = entry.pop("type")
+    return entry
 
 
 def _install_external_mcp(

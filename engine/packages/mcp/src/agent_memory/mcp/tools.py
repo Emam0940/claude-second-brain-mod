@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from agent_memory.core import timestamp
+import re
+
+from agent_memory.core import library, timestamp
 from agent_memory.core.errors import FieldError, ValidationError
 from agent_memory.core.recall import Recall
 from agent_memory.core.store import LEVEL_FULL, LEVELS, Store
@@ -16,6 +18,24 @@ TOOL_DELETE = "memory_delete"
 TOOL_TRACE = "memory_trace"
 TOOL_MERGE = "memory_merge"
 TOOL_FEEDBACK = "memory_feedback"
+TOOL_LIBRARY_LIST = "library_list"
+TOOL_LIBRARY_RECALL = "library_recall"
+TOOL_LIBRARY_CLUSTER_WIKI = "library_cluster_wiki"
+TOOL_LIBRARY_READ = "library_read"
+
+SOURCE_BOOK_NOTE = "source_book_note"
+DELIVERY_MODE = "delivery_mode"
+DELIVERY_MODES = ("inject", "birth_note")
+_SOURCE_PATTERN = re.compile(r"[a-z0-9][a-z0-9-]{0,79}/[A-Za-z0-9][A-Za-z0-9_.-]{0,119}")
+_SOURCE_SCHEMA = {
+    "type": "string",
+    "description": "<book-slug>/<note-slug> of the Library note this insight was distilled from",
+}
+_DELIVERY_SCHEMA = {
+    "type": "string",
+    "enum": list(DELIVERY_MODES),
+    "description": "How the Lens delivers a book spark: inject into an existing note or birth a new one",
+}
 
 
 SCHEMAS: dict[str, dict[str, object]] = {
@@ -49,6 +69,8 @@ SCHEMAS: dict[str, dict[str, object]] = {
             "links": {"type": "array", "items": {"type": "string"}},
             "provenance": {"type": "array", "items": {"type": "string"}},
             "supersedes": {"type": "string"},
+            SOURCE_BOOK_NOTE: _SOURCE_SCHEMA,
+            DELIVERY_MODE: _DELIVERY_SCHEMA,
         },
         "required": ["abstract", "type"],
     },
@@ -65,12 +87,19 @@ SCHEMAS: dict[str, dict[str, object]] = {
                 "description": "Replace all links; empty list removes all links",
             },
             "provenance": {"type": "array", "items": {"type": "string"}},
+            SOURCE_BOOK_NOTE: _SOURCE_SCHEMA,
+            DELIVERY_MODE: _DELIVERY_SCHEMA,
         },
         "required": ["name"],
     },
     TOOL_SUPERSEDE: {
         "type": "object",
-        "properties": {"old": {"type": "string"}, "new": {"type": "string"}},
+        "properties": {
+            "old": {"type": "string"},
+            "new": {"type": "string"},
+            SOURCE_BOOK_NOTE: _SOURCE_SCHEMA,
+            DELIVERY_MODE: _DELIVERY_SCHEMA,
+        },
         "required": ["old", "new"],
     },
     TOOL_DELETE: {
@@ -100,6 +129,30 @@ SCHEMAS: dict[str, dict[str, object]] = {
         },
         "required": ["name", "direction"],
     },
+    TOOL_LIBRARY_LIST: {"type": "object", "properties": {}},
+    TOOL_LIBRARY_RECALL: {
+        "type": "object",
+        "properties": {
+            "query": {"type": "string"},
+            "book": {"type": "string", "description": "Optional: search only this book (slug or title)"},
+            "cluster": {"type": "string", "description": "Optional: search the books whose primary or secondary cluster this is"},
+            "limit": {"type": "integer", "minimum": 1},
+        },
+        "required": ["query"],
+    },
+    TOOL_LIBRARY_CLUSTER_WIKI: {
+        "type": "object",
+        "properties": {"cluster": {"type": "string"}},
+        "required": ["cluster"],
+    },
+    TOOL_LIBRARY_READ: {
+        "type": "object",
+        "properties": {
+            "book": {"type": "string"},
+            "note": {"type": "string", "description": "Note slug or title; book-index by default"},
+        },
+        "required": ["book"],
+    },
 }
 
 DESCRIPTIONS = {
@@ -112,6 +165,20 @@ DESCRIPTIONS = {
     TOOL_TRACE: "Read only the archived messages cited by a named memory.",
     TOOL_MERGE: "Combine named active memories atomically and retain their history.",
     TOOL_FEEDBACK: "Raise or lower a memory's weight explicitly.",
+    TOOL_LIBRARY_LIST: "List the Library's book networks (kept apart from personal memory).",
+    TOOL_LIBRARY_RECALL: (
+        "Search the Library: every book by default, or one book, or one cluster (primary or "
+        "secondary). Call it first for any question that touches a Library book or cluster, even "
+        "for books you already know, because the notes hold the user's own rules. Pass 3 to 5 "
+        "English keywords, since the books are in English. Returns L0 abstracts and L1 actionable "
+        "blueprints of the best concept notes, each with its book and cluster. Pass a hit's "
+        "source_book_note when saving an insight from it."
+    ),
+    TOOL_LIBRARY_CLUSTER_WIKI: (
+        "Read a cluster's generated Cluster Wiki: its books, cross-domain related books and keywords. "
+        "For broad questions about which books cover a domain."
+    ),
+    TOOL_LIBRARY_READ: "Read one note of a Library book in full; book-index gives the book's curriculum.",
 }
 
 
@@ -181,6 +248,9 @@ def _require(tool: str, arguments: dict[str, object]) -> None:
     ]
     if missing:
         raise ValidationError([FieldError(field, "required") for field in missing])
+    source = arguments.get(SOURCE_BOOK_NOTE)
+    if source is not None and not (isinstance(source, str) and _SOURCE_PATTERN.fullmatch(source)):
+        raise ValidationError([FieldError(SOURCE_BOOK_NOTE, "must be <book-slug>/<note-slug>")])
     properties = schema.get("properties")
     unknown = set(arguments) - set(properties if isinstance(properties, dict) else {})
     if unknown:
@@ -234,7 +304,7 @@ def _record(store: Store, arguments: dict[str, object]) -> dict[str, object]:
         name=_optional(arguments, "name"),
         create_group=bool(arguments.get("create_group")),
         links=_string_list(arguments.get("links")),
-        provenance=_string_list(arguments.get("provenance")),
+        provenance=_string_list(arguments.get("provenance")) + _source_excerpt(arguments),
         supersedes=_optional(arguments, "supersedes"),
     )
     return {"name": written.name, "path": str(written.path), "updated": written.updated}
@@ -247,7 +317,11 @@ def _correct(store: Store, arguments: dict[str, object]) -> dict[str, object]:
         body=_optional(arguments, "body"),
         supersede_with=_optional(arguments, "supersede_with"),
         links=_string_list(arguments["links"]) if "links" in arguments else None,
-        provenance=_string_list(arguments["provenance"]) if "provenance" in arguments else None,
+        provenance=(
+            _string_list(arguments.get("provenance")) + _source_excerpt(arguments)
+            if "provenance" in arguments or SOURCE_BOOK_NOTE in arguments
+            else None
+        ),
     )
     return {
         "name": corrected.name,
@@ -287,6 +361,41 @@ def _merge(store: Store, arguments: dict[str, object]) -> dict[str, object]:
             "sources": _string_list(arguments["names"])}
 
 
+def _library_list(store: Store, arguments: dict[str, object]) -> dict[str, object]:
+    return {"books": library.books(store.root)}
+
+
+def _library_recall(store: Store, arguments: dict[str, object]) -> dict[str, object]:
+    try:
+        return library.recall(
+            store.root, _optional(arguments, "book"), str(arguments["query"]),
+            limit=int(str(arguments["limit"])) if arguments.get("limit") else library.RECALL_LIMIT,
+            cluster=_optional(arguments, "cluster"),
+        )
+    except LookupError as error:
+        field = "book" if arguments.get("book") else "cluster"
+        raise ValidationError([FieldError(field, str(error))]) from None
+
+
+def _library_cluster_wiki(store: Store, arguments: dict[str, object]) -> dict[str, object]:
+    try:
+        return library.cluster_wiki(store.root, str(arguments["cluster"]))
+    except LookupError as error:
+        raise ValidationError([FieldError("cluster", str(error))]) from None
+
+
+def _library_read(store: Store, arguments: dict[str, object]) -> dict[str, object]:
+    try:
+        return library.read_note(store.root, str(arguments["book"]), _optional(arguments, "note") or library.HUB_NOTE)
+    except LookupError as error:
+        raise ValidationError([FieldError("note" if "no note" in str(error) else "book", str(error))]) from None
+
+
+def _source_excerpt(arguments: dict[str, object]) -> list[str]:
+    source = arguments.get(SOURCE_BOOK_NOTE)
+    return [f"Distilled from Library note books/{source}.md"] if isinstance(source, str) else []
+
+
 def _optional(arguments: dict[str, object], key: str) -> str | None:
     value = arguments.get(key)
     return str(value) if value is not None and str(value) != "" else None
@@ -312,4 +421,8 @@ _HANDLERS = {
     TOOL_TRACE: _trace,
     TOOL_MERGE: _merge,
     TOOL_FEEDBACK: _feedback,
+    TOOL_LIBRARY_LIST: _library_list,
+    TOOL_LIBRARY_RECALL: _library_recall,
+    TOOL_LIBRARY_CLUSTER_WIKI: _library_cluster_wiki,
+    TOOL_LIBRARY_READ: _library_read,
 }

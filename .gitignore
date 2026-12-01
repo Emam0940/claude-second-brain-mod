@@ -27,13 +27,6 @@ logs/
 *.jsonl
 !engine/tests/fixtures/**/*.jsonl
 
-# Only the sample notes of the demo vault are tracked
-demo-vault/*
-!demo-vault/concept/
-!demo-vault/project/
-!demo-vault/reference/
-demo-vault/reference/second-brain/
-
 # Personal data: vault copies, backups, book registries, case files, secrets
 Second-Brain/
 Backups/
@@ -63,3 +56,6 @@ Desktop.ini
 .vscode/
 *.swp
 *~
+
+# The showcase video ships as a GitHub Release asset, so clones stay small
+assets/*.mp4

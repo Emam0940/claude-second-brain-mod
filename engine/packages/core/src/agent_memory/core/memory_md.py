@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from . import library
 from .config import Config
 from .paths import StoreLayout
 from .record import MemoryRecord
@@ -34,7 +35,7 @@ def render(records: list[MemoryRecord], config: Config, root: str = "") -> str:
 
 
 def write(layout: StoreLayout, records: list[MemoryRecord]) -> str:
-    text = render(records, layout.config, str(layout.root))
+    text = library.with_catalog(render(records, layout.config, str(layout.root)), layout.root)
     layout.memory_index.write_text(text, encoding="utf-8")
     return text
 

@@ -10,6 +10,7 @@ Safe to run again: nothing is duplicated and no user file is overwritten.
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import os
 import pathlib
@@ -34,15 +35,19 @@ STARTER_DIR = REPO / "templates" / "vault-starter"
 STARTER_GROUP = pathlib.Path("reference") / "second-brain"
 STARTER_NOTES = ("wiki-index", "user", "soul", "wiki-log", "wiki-decision-log")
 
-CLAUDE_HEADING = "# Long-term memory (Second Brain Lens / agent-memory)"
+CLAUDE_HEADING = "# Long-term memory (Second Brain Lens)"
+# Headings of earlier installs: a CLAUDE.md that has one keeps it, and --all removes the 1.x block.
+OLD_HEADING = "# Long-term memory (Second Brain Lens / agent-memory)"
 LEGACY_HEADING = "# Long-term memory (agent-memory)"
 CLAUDE_BLOCK = f"""{CLAUDE_HEADING}
 
-- Use the `agent-memory` tools as the main long-term memory: `memory_recall`, then `memory_read` only as deep as needed, before a task that depends on earlier decisions or preferences.
+- Use the Second Brain Lens memory tools as the main long-term memory: `memory_recall`, then `memory_read` only as deep as needed, before a task that depends on earlier decisions or preferences.
 - Record durable facts, decisions and preferences with `memory_record`. Fix wrong facts with `memory_correct`; use `memory_supersede` when a new fact replaces an old one.
 - Follow the `second-brain-lens` skill for onboarding and for keeping `user`, `soul`, `wiki-index`, `wiki-log` and `wiki-decision-log` up to date.
 - Do not put new long-term notes in `MEMORY.md`.
 """
+OLD_BLOCK = CLAUDE_BLOCK.replace(CLAUDE_HEADING, OLD_HEADING).replace(
+    "Use the Second Brain Lens memory tools as", "Use the `agent-memory` tools as")
 
 
 class SetupError(Exception):
@@ -136,23 +141,30 @@ def ensure_engine(reinstall: bool) -> None:
     say(f"  installed: {lens.short(ENGINE / '.venv')}")
 
 
+SKILLS = (APP, "book-to-network", "book")
+AGENTS = ("book-worker",)
+
+
 def install_skill(backup: Backup) -> None:
-    source = REPO / "skills" / APP / "SKILL.md"
-    target = lens.claude_dir() / "skills" / APP / "SKILL.md"
-    if target.is_file() and target.read_bytes() == source.read_bytes():
-        say(f"  up to date: {lens.short(target)}")
-        return
-    backup.keep(target.parent)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(source, target)
-    say(f"  installed: {lens.short(target)}")
+    claude = lens.claude_dir()
+    files = [(REPO / "skills" / name / "SKILL.md", claude / "skills" / name / "SKILL.md") for name in SKILLS]
+    files += [(REPO / "agents" / f"{name}.md", claude / "agents" / f"{name}.md") for name in AGENTS]
+    for source, target in files:
+        if target.is_file() and target.read_bytes() == source.read_bytes():
+            say(f"  up to date: {lens.short(target)}")
+            continue
+        # A skill folder is backed up whole; the agents folder is shared, so only the file.
+        backup.keep(target.parent if target.name == "SKILL.md" else target)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+        say(f"  installed: {lens.short(target)}")
 
 
 def remove_legacy_skill(backup: Backup) -> None:
     folder = lens.claude_dir() / "skills" / LEGACY_SKILL
     skill = folder / "SKILL.md"
     if not folder.exists():
-        say("  no old agent-memory skill")
+        say("  no old memory skill")
         return
     text = skill.read_text(encoding="utf-8", errors="replace") if skill.is_file() else ""
     if f"name: {LEGACY_SKILL}" not in text or "mem recall" not in text:
@@ -239,10 +251,24 @@ def mcp_wired(store: pathlib.Path) -> bool:
     return bool(value) and same_path(entry.get("command") or "", executable("mem-mcp")) and same_path(lens.expand(value), store)
 
 
+def load_memory_tools_eagerly(backup: Backup) -> None:
+    """The memory and library tools load at session start. An `alwaysLoad` the user set stays."""
+    path = claude_state_file()
+    data = lens.read_json(path)
+    entry = ((data or {}).get("mcpServers") or {}).get("agent-memory") if isinstance(data, dict) else None
+    if not isinstance(entry, dict) or "alwaysLoad" in entry:
+        return
+    backup.keep(path)
+    entry["alwaysLoad"] = True
+    write_settings(path, data)
+    say("  MCP tools set to load at session start (alwaysLoad)")
+
+
 def wire_memory(store: pathlib.Path, live: bool, backup: Backup) -> None:
     """Hooks and MCP server, through the engine's own installer. Other hooks are kept."""
     if hooks_wired(store) and mcp_wired(store):
         say("  hooks and MCP server already point here")
+        load_memory_tools_eagerly(backup)
         return
     claude = shutil.which("claude")
     if not claude:
@@ -276,6 +302,8 @@ def wire_memory(store: pathlib.Path, live: bool, backup: Backup) -> None:
              "--", executable("mem-mcp")], 120, check=True)
         if not mcp_wired(store):
             raise SetupError("The agent-memory MCP server was not registered.")
+    # `claude mcp add` has no option for it, so the key goes into the entry it wrote.
+    load_memory_tools_eagerly(backup)
     say("  hooks registered: " + ", ".join(HOOK_EVENTS))
     say("  MCP server registered: agent-memory")
     if skipped:
@@ -308,7 +336,7 @@ def add_claude_block(backup: Backup) -> None:
     path = lens.claude_dir() / "CLAUDE.md"
     data = path.read_bytes() if path.is_file() else b""
     text = data.decode("utf-8-sig", "replace")
-    if CLAUDE_HEADING in text or LEGACY_HEADING in text:
+    if any(heading in text for heading in (CLAUDE_HEADING, OLD_HEADING, LEGACY_HEADING)):
         say("  the memory rules are already in CLAUDE.md")
         return
     backup.keep(path)
@@ -339,7 +367,7 @@ def install_launcher(scope: str, backup: Backup) -> None:
 
 
 def start_server() -> None:
-    result = run([sys.executable, REPO / "mod" / "server.py", "--ensure"], 60)
+    result = run([sys.executable, REPO / "mod" / "server.py", "--ensure", "--standalone"], 60)
     line = (result.stdout.strip().splitlines() or [""])[-1]
     if result.returncode:
         say(f"  ! {line or result.stderr.strip()[-500:]}")
@@ -400,7 +428,7 @@ def remove_wiring(backup: Backup) -> None:
         if changed:
             backup.keep(settings)
             write_settings(settings, data)
-            say("  removed the agent-memory hooks")
+            say("  removed the memory hooks")
     entry = mcp_entry()
     claude = shutil.which("claude")
     if entry and claude and same_path(entry.get("command") or "", executable("mem-mcp")):
@@ -410,8 +438,8 @@ def remove_wiring(backup: Backup) -> None:
     path = lens.claude_dir() / "CLAUDE.md"
     if path.is_file():
         data_bytes = path.read_bytes()
-        for newline in (b"\r\n", b"\n"):
-            block = CLAUDE_BLOCK.encode("utf-8").replace(b"\n", newline)
+        for text, newline in itertools.product((CLAUDE_BLOCK, OLD_BLOCK), (b"\r\n", b"\n")):
+            block = text.encode("utf-8").replace(b"\n", newline)
             if block in data_bytes:
                 backup.keep(path)
                 rest = data_bytes.replace(block, b"").rstrip()
@@ -446,11 +474,18 @@ def uninstall(options: argparse.Namespace) -> int:
         (pathlib.Path(tempfile.gettempdir()) / f"{APP}.log").unlink(missing_ok=True)
     except OSError:
         say("  the server log is in use by another Lens server and was left in place")
-    skill = lens.claude_dir() / "skills" / APP
-    if skill.exists():
-        backup.keep(skill)
-        shutil.rmtree(skill)
-        say("  removed the second-brain-lens skill")
+    for name in SKILLS:
+        skill = lens.claude_dir() / "skills" / name
+        if skill.exists():
+            backup.keep(skill)
+            shutil.rmtree(skill)
+            say(f"  removed the {name} skill")
+    for name in AGENTS:
+        agent = lens.claude_dir() / "agents" / f"{name}.md"
+        if agent.is_file():
+            backup.keep(agent)
+            agent.unlink()
+            say(f"  removed the {name} agent")
     if options.all or options.delete_memory:
         remove_wiring(backup)
     if options.delete_memory:

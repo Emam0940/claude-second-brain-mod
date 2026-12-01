@@ -71,8 +71,10 @@ def test_injection_is_a_byte_prefix_of_memory_md(seeded):
 def test_injection_is_truncated_at_a_line_boundary_when_it_exceeds_the_budget(seeded):
     seeded.config.recall.injection_budget_bytes = len(seeded.config.memory_md.header) + len("\n\n")
     payload = injection.payload(seeded)
-    assert seeded.layout.memory_index.read_bytes().startswith(payload.encode("utf-8"))
-    assert "\n- " not in payload
+    body, marker = payload.rstrip("\n").rsplit("\n", 1)
+    assert marker == injection.TRUNCATED
+    assert seeded.layout.memory_index.read_bytes().startswith(body.encode("utf-8"))
+    assert "\n- " not in body
 
 
 @pytest.mark.parametrize(

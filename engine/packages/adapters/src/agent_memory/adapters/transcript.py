@@ -10,6 +10,8 @@ ROLE_KEYS = ("role", "type")
 PAYLOAD_KEY = "payload"
 CODEX_CONVERSATION = ("response_item", "message")
 CODEX_ROLES = ("user", "assistant")
+CONVERSATION_TYPES = ("user", "assistant")
+TOOL_PARTS = ("tool_use", "tool_result")
 
 
 def items(path: pathlib.Path, host: str = "") -> list[str]:
@@ -42,8 +44,10 @@ def _render(entry: object) -> str:
         return ""
     if PAYLOAD_KEY in entry:
         return _render_payload(entry)
-    role = next((str(entry[key]) for key in ROLE_KEYS if entry.get(key)), "")
     message = entry.get("message")
+    if message is not None and entry.get("type", "user") not in CONVERSATION_TYPES:
+        return ""
+    role = next((str(entry[key]) for key in ROLE_KEYS if entry.get(key)), "")
     body = _text(message if message is not None else entry)
     if not body:
         return ""
@@ -66,7 +70,8 @@ def _text(value: object) -> str:
     if isinstance(value, str):
         return value.strip()
     if isinstance(value, list):
-        return "\n".join(part for part in (_text(item) for item in value) if part)
+        kept = (item for item in value if not (isinstance(item, dict) and item.get("type") in TOOL_PARTS))
+        return "\n".join(part for part in (_text(item) for item in kept) if part)
     if isinstance(value, dict):
         for key in TEXT_KEYS:
             if key in value:

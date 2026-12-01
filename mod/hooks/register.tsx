@@ -105,7 +105,52 @@ async function openLens($: EngineInterface): Promise<void> {
   }
 }
 
+const EVENT_URL = 'http://127.0.0.1:7432/api/librarian/event'
+const MAX_FILES = 4
+// Absolute Markdown paths in a shell command: C:\a\b.md, C:/a/b.md, /srv/a/b.md, ~/a/b.md.
+const MD_PATH = /(?:[A-Za-z]:[\\/]|~[\\/]|\/)[^\s"'`|;&<>()]*?\.md\b/gi
+
+/** Tells the Lens Librarian which note files a tool read. Never awaited; the server drops other files. */
+function noticeFiles($: EngineInterface, kind: 'read' | 'search', files: readonly string[]): void {
+  const targets = [...new Set(files)].slice(0, MAX_FILES)
+  if (!targets.length) {
+    return
+  }
+  const body = JSON.stringify({ kind, files: true, targets, source: 'claude' })
+  void $.http
+    .fetch(EVENT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Lens': '1' }, body })
+    .catch(() => undefined)
+}
+
 export const register: Register = on => {
+  on('tool.call', { tool: 'Read' }, async ($, e, next) => {
+    const ran = await next(e)
+    if (ran.deny === undefined && !ran.isError) {
+      noticeFiles($, 'read', [e.file_path])
+    }
+
+    return ran
+  })
+
+  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
+    const ran = await next(e)
+    if (ran.deny === undefined && !ran.isError) {
+      const files = e.command.match(MD_PATH) ?? []
+      noticeFiles($, /\b(grep|rg|find)\b/.test(e.command) ? 'search' : 'read', files)
+    }
+
+    return ran
+  })
+
+  on('tool.call', { tool: 'Grep' }, async ($, e, next) => {
+    const ran = await next(e)
+    if (ran.deny === undefined && !ran.isError) {
+      noticeFiles($, 'search', ran.result.filenames ?? [])
+    }
+
+    return ran
+  })
+
   // The button row under the chat box. Desktop draws only the label there, no SVG.
   on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
     const { Box, Button } = $.ui.resolve(e)

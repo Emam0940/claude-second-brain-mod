@@ -11,7 +11,7 @@ from agent_memory.core import observation, stdio
 from agent_memory.core.errors import MemoryStoreError
 from agent_memory.core.store import Store
 
-from . import tools
+from . import librarian, tools
 
 PROTOCOL_VERSION = "2025-06-18"
 SERVER_NAME = "agent-memory"
@@ -105,6 +105,7 @@ def _call(store: Store, name: str, arguments: dict[str, object]) -> dict[str, ob
     observation.emit("mcp_tool_call", tool=name, arguments=arguments)
     result = tools.dispatch(store, name, arguments)
     observation.emit("mcp_tool_return", tool=name)
+    librarian.notify(store.root, name, arguments, result)
     return {
         "content": [{"type": "text", "text": json.dumps(result, sort_keys=True)}],
         "structuredContent": result,

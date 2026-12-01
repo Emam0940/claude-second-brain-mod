@@ -160,6 +160,7 @@ class WriteConfig:
     event_lane: bool = True
     max_rounds: int = 3
     tool_result_chars: int = 4000
+    duplicate_overlap: float = 0.6
     jobs: WriteJobsConfig = dataclasses.field(default_factory=WriteJobsConfig)
 
 
@@ -198,6 +199,14 @@ class ExecutorConfig:
 
 
 @dataclasses.dataclass
+class LibraryConfig:
+    summary_max_chars: int = 150
+    keyword_store_limit: int = 12
+    primary_keyword_weight: int = 2
+    shared_focus_keywords: int = 4
+
+
+@dataclasses.dataclass
 class Config:
     storage: StorageConfig = dataclasses.field(default_factory=StorageConfig)
     index: IndexConfig = dataclasses.field(default_factory=IndexConfig)
@@ -205,6 +214,7 @@ class Config:
     weight: WeightConfig = dataclasses.field(default_factory=WeightConfig)
     recall: RecallConfig = dataclasses.field(default_factory=RecallConfig)
     manage: ManageConfig = dataclasses.field(default_factory=ManageConfig)
+    library: LibraryConfig = dataclasses.field(default_factory=LibraryConfig)
     write: WriteConfig = dataclasses.field(default_factory=WriteConfig)
     executor: ExecutorConfig = dataclasses.field(default_factory=ExecutorConfig)
 

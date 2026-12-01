@@ -1,103 +1,296 @@
-# Second Brain Lens
+<div align="center">
 
-**Claude forgets everything between sessions. Turn its long-term memory into an interactive local knowledge graph you can inspect, edit, and control right inside Claude Desktop.**
+# Second Brain Lens v2.0 — The Librarian
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-![Python 3.12+](https://img.shields.io/badge/Python-3.12+-3776AB.svg)
-![Claude Code and Claude Desktop](https://img.shields.io/badge/Claude%20Code-%2B%20Claude%20Desktop-D97757.svg)
-[![Built on agent-memory](https://img.shields.io/badge/Built%20on-agent--memory-38BDF8.svg)](https://github.com/tigerless-labs/agent-memory)
+**A living, visual, persistent memory for Claude Code: your own rules plus your whole book library, on your machine.**
 
-![Claude Desktop with the chat on the left and the live Second Brain Lens memory graph open in the integrated browser on the right](assets/actual-live.png)
+![Version 2.0.0](https://img.shields.io/badge/version-v2.0.0-38BDF8?style=flat-square)
+![Claude Code](https://img.shields.io/badge/Claude%20Code-%2B%20Desktop-D97757?style=flat-square)
+![Zero-ML](https://img.shields.io/badge/search-Zero--ML-34D399?style=flat-square)
+![SQLite FTS5](https://img.shields.io/badge/SQLite%20FTS5-%3C5ms-003B57?style=flat-square)
+![100% Local](https://img.shields.io/badge/data-100%25%20Local-A78BFA?style=flat-square)
+[![Open Source](https://img.shields.io/badge/Open%20Source-MIT-FBBF24?style=flat-square)](LICENSE)
 
-*The live graph in Claude Desktop's integrated browser, side by side with your session. Green dots mark notes that were just written.*
+[![The full galaxy: Core in the center, book clusters around it, colored bridges between disciplines](assets/Main.png)](https://github.com/Emam0940/claude-second-brain-mod/releases/download/v2.0.0/Second-Brain-Lens-v2.0-The-Librarian.mp4)
 
-> **Built on [`agent-memory`](https://github.com/tigerless-labs/agent-memory) by [Tigerless Labs](https://github.com/tigerless-labs)** (MIT). Their engine does the remembering. Second Brain Lens adds a way to see it, edit it and set it up.
+### [▶ Watch the 64-Second Demo Video (v2.0 — The Librarian)](https://github.com/Emam0940/claude-second-brain-mod/releases/download/v2.0.0/Second-Brain-Lens-v2.0-The-Librarian.mp4)
 
-## Credits and attribution
+*Core in the center. Every book is a neuron. Every cluster is a discipline. Colored bridges join ideas across them.*
 
-Second Brain Lens would not exist without `agent-memory`. The engine in [`engine/`](engine/) is their work, **vendored and self-contained** at commit `2648ba0` under its own [MIT license](engine/LICENSE). Upstream changes cannot reach your install until this repository adopts them. The local changes are pinned and listed in [`engine/VENDORED.md`](engine/VENDORED.md).
+[Why](#why-this-mod-changes-claude) · [Two Layers](#the-two-layer-brain) · [Inside a Book](#inside-a-book) · [The Librarian](#meet-the-librarian) · [Retrieval](#how-retrieval-works) · [Open the Graph](#open-the-live-graph) · [Install](#install-and-upgrade) · [FAQ](#faq-and-troubleshooting)
 
-Those changes harden automatic distillation: the headless worker runs **isolated** from your own plugins, hooks and `CLAUDE.md`, receives each conversation as a **bounded transcript to archive**, keeps only **high-signal** knowledge, and runs when a session ends or is compacted instead of after every turn.
+</div>
 
-| Upstream [`agent-memory`](https://github.com/tigerless-labs/agent-memory) provides | Second Brain Lens adds |
-| --- | --- |
-| Memory as local Markdown files, the single source of truth | An Obsidian-style interactive force-directed graph of those files |
-| SQLite FTS5 / BM25 retrieval with tiered reads | A Markdown viewer and editor with `[[wikilinks]]` and Backlinks |
-| MCP tools: `memory_recall`, `memory_read`, `memory_record`, `memory_correct`, `memory_supersede`, `memory_delete` and more | A Claude Desktop workflow: a bottom-bar **Lens** button that opens the page in the built-in browser |
-| Claude Code lifecycle hooks that capture and distil conversations | A **Dream / Consolidate** button that runs in the background with no console window |
-| `mem sleep` consolidation and value-based forgetting | A **Books** switcher for external knowledge networks, shown only when you have one |
-| The `mem` command line and `mem doctor` | Starter notes, a skill with a 3-question onboarding, and one-command setup |
+---
 
-## UI showcase
+## Why this mod changes Claude
 
-![Graph view with 23 notes and their links, the Global and Local switch and the Fit control](assets/graph-view.png)
+Claude starts every session from zero. Second Brain Lens gives it a memory that stays.
 
-*Graph view: every note is a node and every link is an edge.*
+- **One memory across every session.** Your personal **Orbs** (memory notes) and your entire **Book Library**, loaded as a small radar at the start of each session.
+- **Teach Claude any discipline.** Hand it a book with `/book`, or write Orbs yourself. Claude then reasons from *your* curated books and *your* exact rules, not only from generic pre-training.
+- **Scales without bloating context.** Designed for **100+ books** and thousands of Orbs. Claude loads a compact index and pulls only the Orbs a question needs.
+- **100% local.** Plain Markdown and SQLite on your disk. No cloud account, no vector database, no embedding API bill.
+- **Visible.** A live graph shows what Claude reads, writes and deletes, while it does it.
 
-![Note editor beside the graph, with the Wiki Index note open and its linked notes highlighted](assets/note-editor.png)
+---
 
-*Note editor: Preview or Edit the Markdown while the graph highlights the note's direct neighbours.*
+## The two-layer brain
 
-## Why this exists
+One rule shapes everything: **what *you* think and what *authors* say are strictly isolated.**
 
-Claude Code forgets everything when a session closes. `agent-memory` fixes that with files and a search index, but a folder of files is hard to look at. Second Brain Lens shows what your assistant remembers, lets you correct it, and keeps it connected.
-
-## Key features
-
-- **Graph physics:** a built-in force simulation in the style of `d3-force` (no D3 library). Zoom toward the cursor, pan, drag nodes elastically, fade labels as you zoom out, hover to light up direct neighbours while the rest dims to 15%, switch between **Global** and **Local**, and **Fit** to center.
-- **Editor:** formatted **Preview** with clickable `[[wikilinks]]` and Backlinks, raw **Edit**, **Save**, **+ New Note**, and delete with **Ctrl+Z** restore. A save never silently overwrites a file that changed after you opened it.
-- **High-signal memory:** background distillation keeps only lasting preferences and constraints, major decisions, non-obvious fixes and new projects. It updates an existing note before creating one, and routine task work writes nothing.
-- **Token-conscious hooks:** distillation runs on `SessionEnd` and `PreCompact`, not after every turn. A long session is still read in several parts, one model run each.
-- **Token-efficient recall:** the skill tells Claude to search first, then open a note only as deep as needed: abstract, outline, full.
-- **Live sync:** files are checked every 2 seconds. Notes that Claude Code just edited appear on their own, marked with a green dot.
-- **Silent Dream / Consolidate:** runs `mem sleep` as a background job that the page polls, so no request times out and no terminal window flashes. It uses the reasoner set in your store's `config.toml` (by default your own Claude Code), so a pass can use model tokens and can merge or retire memories.
-- **Clean graph:** engine logs in `dream-reports/` stay out of the graph and its counts, and stay readable from the **Tree**.
-- **First run:** five linked starter notes (`wiki-index`, `user`, `soul`, `wiki-log`, `wiki-decision-log`), then Claude asks three questions and fills in your profile.
-- **Plays well with Claude Desktop:** the button is a regular Claude Code plugin. The app is never patched, so app updates do not undo it.
-
-## Option A: install with Claude Code (copy and paste)
-
-> **Safety and transparency.** [`scripts/setup.py`](scripts/setup.py) is plain Python that runs on your computer and that you can read before running. It has **no telemetry** and sends nothing about you. Before it changes `settings.json` or another existing Claude config file, it saves a copy in `~/.claude/backups/`. It uses the network to download the engine's Python packages, and for a live check that calls Claude (`--no-live` skips that check).
-
-Paste this into a Claude Code session. Replace `Emam0940` with your own account if you use a fork.
-
-```text
-Install Second Brain Lens for me from https://github.com/Emam0940/claude-second-brain-mod
-
-1. Check that git, Claude Code and either uv or Python 3.12+ are available.
-2. Clone the repository into a permanent folder in my home directory. The memory hooks
-   point at this folder, so it must not be a temporary one.
-3. Read scripts/setup.py and tell me in two lines what it will change. Then run it:
-   Windows:      powershell -ExecutionPolicy Bypass -File scripts\install.ps1
-   macOS/Linux:  python3 scripts/setup.py install
-4. Verify with `mem doctor --host claude-code` (mem is in engine/.venv/Scripts on Windows,
-   engine/.venv/bin elsewhere). It should end with status READY.
-5. Verify that http://localhost:7432/api/networks answers with HTTP 200.
-6. Read ~/.claude/skills/second-brain-lens/SKILL.md and run its first-run onboarding now:
-   ask me the three questions one at a time, then fill in the user and soul notes.
-   If the memory tools are not loaded in this session, use the mem command.
-7. Tell me anything that failed, with its output. Do not skip a failed check.
+```mermaid
+flowchart LR
+    subgraph CORE["Core — your personal brain"]
+        C["Core Orbs<br/>rules · preferences · decisions · lessons"]
+    end
+    subgraph LIB["The Library — your knowledge galaxy"]
+        B1["Book A<br/>L0 · L1 · L2 Orbs"]
+        B2["Book B<br/>L0 · L1 · L2 Orbs"]
+        B1 <-. colored cross-domain bridge .-> B2
+    end
+    Claude((Claude)) -->|memory_recall| C
+    Claude -->|library_recall| LIB
+    LIB == "Golden Spark: only what you adopt" ==> C
 ```
 
-## Option B: manual quick start
+| | **Core** | **The Library** |
+| --- | --- | --- |
+| Holds | Your rules, conventions, preferences, project decisions, hard-won lessons | Books, one Orb network each, grouped in domain clusters |
+| Written by | You and Claude | `/book` (and you, whenever you edit) |
+| Searched by | `memory_recall`, which never reads a book | `library_recall`, with its own index per book |
+| Authority | Your standing instructions | Reference material |
 
-**You need:** [Claude Code](https://docs.claude.com/claude-code) 2.1.330 or newer, git, and [uv](https://docs.astral.sh/uv/) (or Python 3.12+ on PATH). The Lens server itself also needs a system Python 3.
+### Core: your personal brain, in the center
 
-### Windows (PowerShell)
+![The Core network: personal Orbs linked to each other, with The Librarian nearby](assets/Core.png)
+
+*Core Orbs and their links. The small glowing cell is The Librarian.*
+
+**Full control.** Create, inspect, edit, link or delete any Orb directly in the Lens. A save syncs to `MEMORY.md` and the SQLite index. Every Core Orb gets a real one-line description (up to 120 characters), so the index says what it holds.
+
+**The four times Claude saves an Orb to Core:**
+
+| # | Trigger | Example |
+| --- | --- | --- |
+| 1 | **Direct command** | "Remember that this project ships from `main`." |
+| 2 | **Corrections and permanent rules** | "Never do X. Always do Y." |
+| 3 | **Key decisions and lessons** | An architecture decision, a project fact, a fix that was hard to find |
+| 4 | **The Golden Spark** (Book → Core) | *You* adopt a book's principle as your own rule. The new Core Orb keeps a `source_book_note` link back to it |
+
+Books stay references until you promote something. Routine work writes nothing. Background distillation runs when a session ends or is compacted, not after every turn, and updates an existing Orb before it creates a new one.
+
+### The Library: your outer knowledge galaxy
+
+- **Domain clusters.** Strategy, Psychology, Engineering, Finance, Philosophy and any other field, each holding its own books. A book has one home cluster and may serve secondary ones.
+- **Living neural view.** Every book is drawn like a **brain cell**, with dendrites and synaptic filaments branching around Core. Click a cluster, open a book, explore its whole web of Orbs.
+- **Colored cross-domain bridges.** When books in different clusters share a deep foundation, a glowing curved bridge joins them, even if the shared discipline has no cluster of its own yet. Hover a bridge to see what joins the two books.
+
+> [!IMPORTANT]
+> **Strict anti-noise threshold.** A discipline counts for a book only when **at least 10% of its atomic Orbs, and never fewer than 3**, depend on it. At most 3 secondary disciplines and 3 bridges per book. A 2-page mention in a 400-page book never creates a link. Zero bridges is a valid result.
+
+---
+
+## Inside a book
+
+![One ingested book unfolded in the graph: a central book hub, thematic pillar hubs and a dense web of atomic Orbs](assets/Example%20of%20a%20book.png)
+
+*A real ingested book, **The 48 Laws of Power** (157 Orbs), unfolded in the graph. The glowing central **`L0`** Book Hub radiates into **`L1`** thematic pillar hubs (*Becoming and Sustaining Power*, *Handling Allies, Friends and…*, *Controlling Perception…*) and branches into a dense web of **`L2`** atomic Orbs.*
+
+```text
+/book "C:\Books\your-book.pdf"
+```
+
+PDF, EPUB, TXT, Markdown, or a folder of Markdown or text files. Any language.
+
+> [!TIP]
+> ### The `Copy as path` trick
+> **Do NOT drag and drop a PDF or EPUB into the chat.** Dropping it pours raw pages straight into your main context.
+> Copy the file's path and give it to `/book`:
+>
+> | System | How to copy the path |
+> | --- | --- |
+> | Windows 11 | **Right-click → Copy as path**, or select the file and press `Ctrl+Shift+C` |
+> | Windows 10 | **`Shift` + right-click → Copy as path** |
+> | macOS | Hold `Option`, **right-click → Copy … as Pathname** |
+>
+> Part of the file name also works: `/book` searches Downloads, Desktop and Documents. Add a cluster or colour after the path to choose it yourself.
+
+### Why a 400-page book does not burn your main model quota
+
+```mermaid
+flowchart TD
+    A["Your book file"] --> B["1 · book_extract.py<br/>extracts and chunks on disk<br/><b>0 LLM tokens</b>"]
+    B --> C["Batches of at most ~25K estimated tokens"]
+    C --> P["2 · Planner worker (Haiku)<br/>cluster, pillars, keywords"]
+    P --> W["3 · One isolated Haiku worker per batch<br/>every request stays <b>under 100K tokens</b>"]
+    W --> S["4 · Synthesis worker<br/>pillar hubs, playbook, links, bridges"]
+    S --> G["5 · Finalization gate<br/>index · wikis · MEMORY.md · live recall test"]
+    G --> L(["Book is live in the Library"])
+    Main["Your main chat (Opus / Sonnet)<br/>reads only a small manifest"] -. dispatches .-> P
+```
+
+1. **Deterministic extraction.** A local Python script cuts the book into batches. No model is involved.
+2. **Isolated `book-worker` agents on Claude Haiku.** Each handles one tightly scoped batch, engineered to stay under 100,000 tokens per worker request. Your main chat stays clean.
+3. **A structured Orb hierarchy**, the one in the picture above:
+
+| Tier | In the graph | What it holds |
+| --- | --- | --- |
+| **`L0`** — Book Hub and Radar | The central Orb | Core thesis and directory. Its trigger topics are listed in `MEMORY.md` |
+| **`L1`** — Thematic Hubs and Playbooks | 3 to 6 pillar Orbs, plus an `action-playbook` and `contradictions-and-limits` | Concrete rules, mental models, decision triggers, anti-patterns |
+| **`L2`** — Atomic Orbs and Evidence | 30 to 180+ Orbs, scaled to the book | One idea each, with evidence, verbatim passages and dense `[[wikilinks]]` |
+
+Each atomic Orb is itself layered, so Claude reads only as deep as it needs: an **L0 abstract**, an **L1 actionable blueprint** and **L2 deep evidence**.
+
+4. **Any language in, unified English Orbs out.** Arabic, German, French, Spanish, Japanese or anything else. Titles, abstracts, tags and playbooks are written in **English**, so full-text search and cross-book links work across a multilingual library. Quotes stay in the **original language** inside `passage` blocks (with an optional English gloss). File names handle umlauts and non-Latin scripts safely.
+5. **Automated finalization gate.** `/book` reports success only after every Orb is indexed in SQLite FTS5, the cluster wiki pages are rebuilt, the book is listed in `MEMORY.md`, and a live `library_recall` finds it. Bridges are evaluated against the threshold at the same time.
+
+Building a book uses model tokens, and a longer book uses more. Searching it afterwards uses no model to search.
+
+---
+
+## Meet The Librarian
+
+<div align="center">
+
+![The Librarian: a soft glowing cell reaching a filament toward an Orb](assets/The%20Librarian.png)
+
+</div>
+
+**The Librarian** is a living, glowing organism inside the graph. It shows **what Claude is doing inside its memory, in real time**, so retrieval stops being a black box and becomes something you can watch.
+
+### A three-colour language
+
+| Colour | Meaning |
+| --- | --- |
+| 🟢 **Green** | **Read, search, recall**: a passive lookup in Core or the Library |
+| 🟡 **Golden yellow / amber** | **Edit, create, write**, and the **Golden Spark**: an insight carried from a book into Core |
+| 🔴 **Red** | **Delete**: an Orb is removed |
+
+### Behaviors you will see
+
+- **Dives into books.** It travels from Core along luminous neural paths into a book's heart and reads its Orbs.
+- **Cross-book transit.** It hops from Book A to Book B, across clusters, when one question draws on both authors.
+- **`Follow` auto-camera.** The camera tracks and zooms with it. Move the camera yourself and Follow pauses for 20 seconds; click to resume at once, or switch it off.
+- **Idle care.** When Claude is not touching memory, it drifts through the graph and tidies loose, floating Orbs.
+
+It is drawn on a canvas in your browser. The animation uses no model tokens.
+
+---
+
+## How retrieval works
+
+**Engine:** a local **SQLite FTS5** full-text index (BM25 ranking). **0 LLM tokens** are spent on searching.
+
+| Measured on 4 books, 462 Orbs (one Windows 10 PC) | Median |
+| --- | --- |
+| Raw SQLite FTS5 query across all books | **~1.5 ms** |
+| Full MCP tool round trip (opens indexes, checks files, ranks, answers) | **~35 ms** |
+| Size of one `library_recall` answer (3 Orbs) | **~2,600 tokens** (estimated at 4 characters per token) |
+
+So a question costs about **2,000 to 3,000 tokens** of surgical book rules, instead of 100,000+ tokens of raw PDF in the chat.
+
+**Eager tool loading (`alwaysLoad`).** Setup marks the memory and library tools to load from the first turn, so Claude does not skip your brain because a tool was deferred. The definitions take about 1,400 tokens of context per session. An `alwaysLoad: false` that you set yourself is kept.
+
+### How Claude reaches a book
+
+```mermaid
+sequenceDiagram
+    participant You
+    participant Claude
+    participant Radar as MEMORY.md radar
+    participant FTS as SQLite FTS5
+    Note over Claude,Radar: SessionStart: a tiny catalog of books and domains
+    You->>Claude: A question, in any language
+    Claude->>Radar: Does it touch a listed book or domain?
+    Claude->>FTS: library_recall with 3–5 English keywords
+    FTS-->>Claude: Only the matching Orbs
+    Claude-->>You: An answer grounded in your books
+```
+
+Under 10 books the radar lists each book. From 10 books on it lists one line per cluster, so it grows with your disciplines, not with every book. A question that matches nothing makes no library call.
+
+### How Claude reaches Core
+
+- **While Core is compact,** every Orb appears in `MEMORY.md` with its one-line description, and Claude opens the right one directly with `memory_read`, as deep as needed: abstract, outline, full.
+- **Once Core grows past ~80 Orbs,** or earlier if the index outgrows its 8 KB budget and shows the truncation marker, Claude switches to the **same strategy it uses for books**: `memory_recall` with **3 to 5 English keywords**. Your personal brain keeps growing without growing your context.
+
+---
+
+## Open the live graph
+
+### Option A: any browser
+
+Open **<http://localhost:7432/>**. The Lens button starts the server. To start it by hand (safe to repeat; it replaces an outdated server):
+
+```powershell
+python mod/server.py --ensure --standalone
+```
+
+Use `python3` on macOS and Linux. The server listens on your computer only, and one started by the button stops when Claude closes.
+
+### Option B: docked beside Claude Desktop (recommended)
+
+**1.** Click the **`Lens`** button in the bottom toolbar.
+
+![The Lens button in Claude Desktop's bottom bar, marked with a red arrow](assets/button.png)
+
+**2.** Click the **browser (globe)** icon in the top-right header. The button usually opens the pane by itself; use the icon when it is closed.
+
+<img src="assets/open-browser.jpg" alt="The globe icon in Claude Desktop's top-right header, marked with a red arrow" width="640">
+
+**3.** Watch your brain think, next to the conversation.
+
+![Claude Desktop with the chat on the left and the Second Brain Lens Library galaxy on the right](assets/actual-live.png)
+
+---
+
+## Power features
+
+| Feature | What you get |
+| --- | --- |
+| **100% plain Markdown** | Every Orb is a real local `.md` file with YAML frontmatter and `[[wikilinks]]`. No lock-in, easy to back up with Git, readable in Obsidian |
+| **Global and Local graph** | Zoom, pan, elastic dragging, neighbour highlighting, **Fit** to center |
+| **Live search** (`Ctrl+K` / `⌘K`) | Core Orbs, books and clusters at once, with matches highlighted in the open Orb |
+| **Editor** | Preview with clickable wikilinks and backlinks, raw edit, new Orb, delete with **Ctrl+Z**. A save never silently overwrites a file that changed on disk |
+| **Library management** | Create books and clusters, rename and recolour them, move books between clusters, delete books to a local trash |
+| **Live sync** | Files are checked every 2 seconds, so Claude's edits appear on their own |
+| **Dream / Consolidate** | Built-in memory hygiene that keeps Core clean and connected. It runs a model, so it uses tokens, and it can merge or retire Orbs |
+| **First run** | Five linked starter Orbs, then three questions that fill in your profile |
+
+### What's new in v2.0.0
+
+| | v1.x | **v2.0.0 — The Librarian** |
+| --- | --- | --- |
+| Books | Show external note folders | **`/book`** turns any book into an L0/L1/L2 Orb network |
+| Book search | Claude read folders | **Isolated SQLite FTS5** per book, `library_recall` |
+| Graph | One memory graph | **Neural galaxy**: Core, clusters, books as neurons |
+| Across books | — | **Colored cross-domain bridges** with a strict threshold |
+| Live activity | Green dot on changed files | **The Librarian**: green, amber, red, Golden Spark, Follow camera |
+| Session start | Core index | Core index **plus Library radar** |
+| Tools | Loaded on demand | **Eager** (`alwaysLoad`) |
+| Large Core | Index only | **Keyword recall past ~80 Orbs** |
+
+---
+
+## Install and upgrade
+
+**You need:** [Claude Code](https://docs.claude.com/claude-code) 2.1.330 or newer, git, [uv](https://docs.astral.sh/uv/) (or Python 3.12+ on PATH), and a system Python 3 for the Lens server. Tested on Windows 10; macOS and Linux use the same setup script.
+
+> [!NOTE]
+> **Safety and transparency.** [`scripts/setup.py`](scripts/setup.py) is plain Python you can read before running. It has **no telemetry**. It copies existing Claude config files to `~/.claude/backups/` before changing them. It uses the network to download Python packages, and runs a live check that calls Claude (`-NoLive` / `--no-live` skips it).
+
+Clone into a **permanent** folder: the memory hooks point at it.
+
+### Fresh install: Windows (PowerShell)
 
 ```powershell
 git clone https://github.com/Emam0940/claude-second-brain-mod
-```
-
-```powershell
 cd claude-second-brain-mod
-```
-
-```powershell
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 ```
 
-### macOS and Linux
+### Fresh install: macOS and Linux
 
 ```bash
 git clone https://github.com/Emam0940/claude-second-brain-mod
@@ -105,151 +298,129 @@ cd claude-second-brain-mod
 python3 scripts/setup.py install
 ```
 
-Setup is tested on Windows 10. macOS and Linux use the same script.
+### Upgrade from v1.x
+
+Run these in your existing clone. Your Orbs are kept.
+
+```powershell
+git pull
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1
+```
+
+```bash
+git pull
+python3 scripts/setup.py install
+```
+
+> [!IMPORTANT]
+> **Restart Claude Desktop / Claude Code after installing or upgrading**, so the eager memory tools, the skills and the **Lens** button activate.
+
+### Or let Claude do it
+
+Paste this into a Claude Code session:
+
+```text
+Install Second Brain Lens for me from https://github.com/Emam0940/claude-second-brain-mod
+Clone it into a permanent folder in my home directory (or git pull if I already have it).
+Read scripts/setup.py, tell me in two lines what it changes, then run it
+(Windows: scripts\install.ps1, otherwise: python3 scripts/setup.py install).
+Verify with mem doctor --host claude-code (in engine/.venv) and check that
+http://localhost:7432/api/health answers. Report anything that failed.
+```
 
 ### What setup does
 
-1. Builds the engine in `engine/.venv`.
-2. Installs the `second-brain-lens` skill to `~/.claude/skills/`.
-3. Registers the `SessionStart`, `SessionEnd` and `PreCompact` hooks and the `agent-memory` MCP server, and removes the per-turn `Stop` memory hook that earlier versions added. Your other hooks are kept.
-4. Removes the engine's older `agent-memory` skill, if present, after backing it up.
-5. Copies the starter notes your store does not have yet. It never overwrites a note.
-6. Adds a short memory rule to `~/.claude/CLAUDE.md`, once.
-7. Installs the **Lens** button and starts the server.
+1. Builds the memory engine in `engine/.venv`.
+2. Installs the `second-brain-lens`, `book-to-network` and `book` skills and the `book-worker` agent.
+3. Registers the `SessionStart`, `SessionEnd` and `PreCompact` hooks and the memory MCP server with eager loading. Your other hooks are kept.
+4. Copies any missing starter Orbs (never overwrites one) and adds a short memory rule to `~/.claude/CLAUDE.md` once.
+5. Installs the **Lens** button and starts the server.
 
-Changed config files are backed up in `~/.claude/backups/`. Running setup again is safe. By default it runs the engine's live check, which calls Claude and uses a few model tokens; `--no-live` (`-NoLive` on Windows) skips it.
+Running it again is safe.
 
-### Try it with sample notes first
+---
 
-This serves [`demo-vault/`](demo-vault/) on port 7433 and leaves your own memory alone. It needs no installation, only Python.
+## FAQ and troubleshooting
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\start-lens.ps1 -Demo
-```
+| Question or symptom | Answer |
+| --- | --- |
+| Can I drag the PDF into the chat? | Please don't. Use **Copy as path** with `/book`, so only the Haiku workers read it, batch by batch |
+| `/book` cannot read my PDF | It needs `pymupdf` or `pypdf`; Claude installs `pymupdf` if both are missing |
+| My book is not in English | It works. Orbs are written in English; quotes stay in the original language |
+| The page does not open | Check port **7432** (Windows: `Get-NetTCPConnection -LocalPort 7432`; macOS/Linux: `lsof -i :7432`). The log is `second-brain-lens.log` in your temp folder |
+| No **Lens** button, or tools missing | **Restart** Claude after install. Then check `claude plugin list` |
+| Hooks or tools misbehave | `engine\.venv\Scripts\mem.exe doctor --host claude-code` (`engine/.venv/bin/mem` elsewhere). Do not add `--mcp` on Windows: that path comparison fails there |
+| New memories have not appeared | They are written when a session ends or is compacted, and only if something durable was said |
+| Orbs missing from search | Run `mem rebuild`. An Orb must sit in a type folder such as `reference/` and have the engine's frontmatter |
+| I moved the repository | Run setup again from the new folder and follow the message it prints about the old entry |
 
-```bash
-AGENT_MEMORY_STORE="$PWD/demo-vault" LENS_PORT=7433 python3 mod/server.py --ensure
-```
-
-Add `-Stop` (Windows) or replace `--ensure` with `--stop` to stop it.
-
-## Opening the Lens in Claude Desktop
-
-Start a new session in the **Code** tab, then:
-
-### 1. Click the Second Brain Lens button
-
-Click the **Second Brain Lens** launcher (**🧠 Lens**) in the bottom composer bar. It starts the local server at <http://localhost:7432> in the background.
-
-![The Lens button highlighted in Claude Desktop's bottom composer bar, next to the model picker](assets/button.png)
-
-### 2. Open the integrated browser
-
-Click the **integrated browser** (globe) icon in the top-right toolbar to see the live graph side by side with your session. The button usually opens this pane by itself, so use the icon when the pane is closed.
-
-<img src="assets/open-browser.jpg" alt="The integrated browser globe icon highlighted in Claude Desktop's top-right toolbar" width="640">
-
-**Without Claude Desktop:** open <http://localhost:7432> or <http://127.0.0.1:7432> in any browser. To start the server without the button:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\start-lens.ps1
-```
-
-```bash
-python3 mod/server.py --ensure
-```
+---
 
 ## Architecture
-
-Everything needed to remember is in this repository: the `agent-memory` engine is vendored inside [`engine/`](engine/), pinned and hardened as listed in [`engine/VENDORED.md`](engine/VENDORED.md), so an upstream release cannot break your install.
 
 ```text
  Claude Code / Claude Desktop (Code tab)
    |            |                                  |
    | MCP tools  | hooks: SessionStart,             | "Lens" button (plugin in mod/)
    | memory_*   | SessionEnd, PreCompact           | starts the server, opens the page
+   | library_*  |                                  |
    v            v                                  v
  +------------------------------+        +-----------------------------+
- | agent-memory engine          |        | mod/server.py               |
- | engine/  (mem, mem-hook,     |<-------| localhost:7432              |
- |           mem-mcp)           |  mem   | loopback only               |
- +--------------+---------------+ rebuild+------+---------------+------+
-                | reads and writes       reads/ |               |
-                v                        writes |               v
- +------------------------------+               |   Claude Desktop built-in
- | Markdown vault               |<--------------+   browser, or any browser
- | ~/agent-memory-store         |
- | + SQLite index (a cache)     |
+ | Memory engine and Library    |------->| Lens server  mod/server.py  |
+ | engine/  (mem, mem-hook,     | live   | localhost:7432              |
+ |           mem-mcp)           | events | loopback only               |
+ +--------------+---------------+        +------+---------------+------+
+                | reads and writes        reads/ |             |
+                v                         writes |             v
+ +------------------------------+                |   built-in browser
+ | Markdown store               |<---------------+   or any browser
+ | Core Orbs    + SQLite index  |
+ | books/<slug> + own index     |
  +------------------------------+
-                                  mod/server.py also reads and writes
- ~/.claude/knowledge-networks.json ---> your book folders (optional)
 ```
 
 | Folder | What it holds |
 | --- | --- |
-| `engine/` | The vendored `agent-memory` engine |
-| `mod/` | The web studio (`server.py`, `web/`) and the button plugin |
-| `skills/` | The `second-brain-lens` skill |
-| `templates/vault-starter/` | The five starter notes |
-| `scripts/` | `setup.py`, the PowerShell wrappers, and `migrate_obsidian.py` |
-| `demo-vault/` | Sample notes for a safe preview |
+| `engine/` | Memory engine, MCP server, hooks, Library search |
+| `mod/` | Lens page and server, and the button plugin |
+| `skills/` | `second-brain-lens`, `book-to-network`, `book` |
+| `agents/` | The `book-worker` agent |
+| `scripts/` | Setup, PowerShell wrappers, `book_extract.py`, Obsidian import |
+| `templates/vault-starter/` | The five starter Orbs |
 | `assets/` | Screenshots |
 
-### Where it looks
+<details>
+<summary><b>Configuration, other note folders and Obsidian import</b></summary>
 
-No user path is built in. The memory store is the first of:
+<br>
 
-1. `AGENT_MEMORY_STORE` in the environment.
-2. `env.AGENT_MEMORY_STORE` of the `agent-memory` MCP server in `~/.claude/settings.json`, `settings.local.json` or `~/.claude.json`.
-3. The `--store` argument of the `mem-hook` command in `settings.json`.
-4. `~/agent-memory-store`.
+**Locations.** The memory store defaults to a folder in your home directory; `setup.py install --store <folder>` chooses another. `python scripts/book_extract.py store` prints the one in use. `CLAUDE_CONFIG_DIR` replaces `~/.claude`. `LENS_PORT` changes the server port (the button always opens 7432).
 
-`mem` is the first that exists of: `AGENT_MEMORY_MEM`, `engine/.venv` in this repo, the folder of the configured `mem-mcp` or `mem-hook` command, and `mem` on PATH. `CLAUDE_CONFIG_DIR` replaces `~/.claude`. `LENS_PORT` changes the server's port (the button always opens 7432).
-
-## Companion ecosystem: `book-to-network`
-
-`book-to-network` (coming soon) turns a book into a folder of linked Markdown notes. Any tool, or you by hand, can register such a folder in `~/.claude/knowledge-networks.json`:
+**Other note folders.** Show any folder of linked Markdown notes by listing it in `~/.claude/knowledge-networks.json`. These never mix into your memory.
 
 ```json
-{
-  "networks": [
-    { "name": "Deep Work", "slug": "deep-work", "path": "~/books/deep-work" }
-  ]
-}
+{ "networks": [ { "name": "Project Notes", "slug": "project-notes", "path": "~/notes/project" } ] }
 ```
 
-| Field | Required | Meaning |
-| --- | --- | --- |
-| `path` | yes | The folder of Markdown notes. `~` works; a relative path is read from `~/.claude/`. |
-| `name` | no | Shown in the list. Defaults to the folder name. |
-| `slug` | no | The id in `/api/graph?network=<slug>`. Defaults to a slug of the name. |
-| `source` | no | A short label shown under the name. |
-
-A plain map also works: `{ "Deep Work": "~/books/deep-work" }`.
-
-The **Books** tab is hidden by default. It appears once at least one registered folder exists. Picking a book reloads the graph and the tree from that folder; **Personal Memory** switches back. Book notes never mix into your memory.
-
-## Import an Obsidian vault
-
-Preview first; `--dry-run` writes nothing. The vault is never modified.
+**Import an Obsidian vault.** Preview first; `--dry-run` writes nothing and the vault is never modified. Then run it again without the flag and run `mem rebuild`.
 
 ```powershell
 engine\.venv\Scripts\python.exe scripts\migrate_obsidian.py --vault "$HOME\MyVault" --dry-run
 ```
 
-Run it again without `--dry-run` to import, then `engine\.venv\Scripts\mem.exe rebuild`. On macOS and Linux use `engine/.venv/bin/`.
+</details>
 
 ## Security and limits
 
 - The server listens on loopback addresses only. It refuses unknown `Host` names, cross-site writes and paths outside a network folder, and writes only `.md` files.
 - There is no password: any program on your computer can reach it while it runs.
+- Your notes stay on disk. What Claude reads from them becomes part of your Claude conversation, like any other context.
 - The page loads React from unpkg.com and fonts from Google Fonts, so it needs internet access or a browser cache that holds them.
 - Notes over 1 MB are skipped. The editor does not rename files.
-- Claude Desktop draws the row under the chat box as text, so the button is an emoji and a label.
 
 ## Uninstall
 
-Removes the server, the button and the skill. Your notes stay.
+Removes the server, the button and the skills. **Your Orbs stay.**
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1
@@ -259,37 +430,21 @@ powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1
 python3 scripts/setup.py uninstall
 ```
 
-The memory hooks and MCP server stay active. To remove them and the `CLAUDE.md` rule too, add `-All` (`--all`). Only `-DeleteMemory` (`--delete-memory`) deletes your notes, and it asks you to type `DELETE` first.
-
-## Troubleshooting
-
-| Symptom | Check |
-| --- | --- |
-| Memory tools or hooks do not work | `engine\.venv\Scripts\mem.exe doctor --host claude-code` (`engine/.venv/bin/mem` elsewhere) |
-| The page does not open | Windows: `Get-NetTCPConnection -LocalPort 7432`. macOS/Linux: `lsof -i :7432`. The server log is `second-brain-lens.log` in your temp folder. |
-| New memories have not appeared | They are written when a session ends or is compacted, and only if something durable was said. |
-| Notes are missing from search | `mem rebuild`. A note must sit in a type folder such as `reference/` and have the engine's frontmatter. |
-| You moved the repository | Run `claude mcp remove agent-memory --scope user`, then setup again from the new folder. |
-| No **Lens** button | Start a new session. Check `claude plugin list`. |
-
-Do not add `--mcp` to `mem doctor` on Windows: the upstream check compares paths in a way that fails there even when the server is registered.
+Add `-All` (`--all`) to also remove the hooks, MCP server and `CLAUDE.md` rule. Only `-DeleteMemory` (`--delete-memory`) deletes your Orbs, and it asks you to type `DELETE` first.
 
 ## Develop
 
 ```bash
 claude plugin validate mod
 claude plugin test mod
+python -m unittest discover -s mod/tests -p "test_*.py"
 cd engine && uv run pytest
 ```
 
-The plugin loads from `mod/` in this repository. After changing `server.py`, raise `VERSION` there so the button replaces a running server. To record a new plugin version, run `claude plugin update second-brain-lens@second-brain-lens`.
+The plugin loads from `mod/`. After changing `server.py`, raise `VERSION` so the button replaces a running server.
 
-## Credits
+## Credits and license
 
-- **[agent-memory](https://github.com/tigerless-labs/agent-memory)** by **[Tigerless Labs](https://github.com/tigerless-labs)**: the memory engine, MCP server, hooks and consolidation. MIT.
-- **React** (loaded from unpkg) runs the page.
-- The graph interaction takes its inspiration from Obsidian's graph view. Second Brain Lens is not affiliated with Obsidian, Anthropic or Tigerless Labs.
+**React** (loaded from unpkg) runs the page. The graph interaction takes inspiration from Obsidian's graph view. Second Brain Lens is not affiliated with Obsidian or Anthropic.
 
-## License
-
-MIT, see [LICENSE](LICENSE). The engine keeps its own license in [engine/LICENSE](engine/LICENSE); see [NOTICE.md](NOTICE.md).
+MIT, see [LICENSE](LICENSE). Third-party code keeps its own license: see [NOTICE.md](NOTICE.md).

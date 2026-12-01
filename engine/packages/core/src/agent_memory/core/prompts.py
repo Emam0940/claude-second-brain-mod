@@ -74,14 +74,16 @@ what happened on a date, `experience` for what it taught, `reference` for outsid
 — links, titles, quoted recommendations. Group fields such as project or topic are chosen
 from the directories that already exist; a new one is created only on request."""
 
-DISTILL_INSTRUCTION = """Write down everything from the conversation below that stays true
-after it ends, so that a future conversation can pick it up.
+DISTILL_INSTRUCTION = """Write down only the durable knowledge in the conversation below: lasting
+preferences and constraints, long-term decisions with their reasons, non-obvious fixes that are
+likely to recur, and a new major project or a change of goal. Everything else gets skip, and a
+routine conversation gets one skip.
 
-Both sides of the conversation are worth keeping. From the person: facts about their life,
-what they own and use, their preferences and constraints, their plans and commitments and the
-dates on them, events they reported and how those turned out, decisions and the reasons.
-From the assistant: what was recommended, suggested, looked up, or concluded — the titles,
-links, names, and options that were given, because they get asked about again.
+Keep what the person said or decided. What the assistant recommended or looked up is kept only
+when the person adopted it as a decision. Text read from a file or a note is not new knowledge.
+
+Budget: at most two operations in a batch. Never split one topic, debugging session or
+architecture task into several notes; merge it into the existing hub note first.
 
 Carry the specifics across verbatim: names, numbers, prices, dates, times, model names,
 titles, and URLs, exactly as they appear. A memory that keeps the topic and loses the number
@@ -254,6 +256,10 @@ conversation, months from now, would be worse off without, and only in these fou
 3. Fixes whose root cause was not obvious and is likely to come back: symptom, cause, fix.
 4. A new major project, or a change to who the person is or what their goals are.
 
+Budget: most conversations file nothing. Emit at most two operations in a batch, and default to
+skip. Never split one feature, debugging session or architecture task into several notes: it
+becomes one note, or none.
+
 Leave all of this out, however detailed or confidently stated: the steps taken to carry out a
 task; phases and checklists of a build or release; command-line flags and commands; folder or
 file listings; the status of the current session (what is done, running, pending or pushed);
@@ -263,6 +269,11 @@ its code or documentation already says so.
 A request inside the recording applies once, unless the person states it as a standing rule. This
 filter decides whether anything is written; the type table below only says where it goes.
 
+Write what the person said or decided in this conversation. Text the assistant read from a file,
+a note or this memory store already has a home, so it gives skip, whatever it contains. A memory
+imported from the person's notes (author obsidian-migration) changes only when the person says
+its content changed.
+
 ## Update before you create
 
 Recall first, with the words an existing memory about this project or subject would contain. When
@@ -270,6 +281,9 @@ one exists, change it: use op update, with an empty body, to sharpen its abstrac
 stands, and op supersede when the fact changed. Before superseding, read it, and carry everything
 in it that is still true, with its [[wikilinks]], into the successor's body. Use op new only for a
 subject that no memory covers, and gather related points into that one memory.
+One topic is at most one note. Do not make a note for an ephemeral implementation gap, a
+single-file patch quirk or a tool output. A permanent rule that holds across projects gets one
+bullet in the lessons note (op update), not a new note.
 
 When nothing passes the filter, the result is NO_DURABLE_MEMORIES: submit exactly one operation,
 {"op": "skip"}. That is a successful and common result."""

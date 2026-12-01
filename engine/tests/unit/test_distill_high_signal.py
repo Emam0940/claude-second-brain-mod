@@ -81,3 +81,23 @@ def test_a_routine_conversation_writes_nothing_and_is_not_asked_again(store):
     assert store.records() == []
     assert report.batches[0].rounds == 1
     assert Watermark(store.layout, store.clock).read("routine").distilled == len(messages)
+
+
+def test_the_budget_caps_operations_and_merges_each_topic_into_one_note():
+    flat = _flat(prompts.HIGH_SIGNAL_FILTER)
+    for phrase in (
+        "at most two operations",
+        "default to skip",
+        "one topic is at most one note",
+        "single-file patch quirk",
+        "tool output",
+        "op update",
+    ):
+        assert phrase in flat, phrase
+
+
+def test_the_plain_distill_prompt_carries_the_same_budget():
+    flat = _flat(prompts.distill("segment", "hint"))
+    assert "at most two operations in a batch" in flat
+    assert "everything else gets skip" in flat
+    assert "everything from the conversation" not in flat

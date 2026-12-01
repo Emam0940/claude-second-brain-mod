@@ -24,5 +24,14 @@
 
 ## Working in this repository
 
-- `engine/` is vendored `agent-memory`. List every local change in `engine/VENDORED.md`; its own rules are in `engine/CLAUDE.md`.
+- `engine/` is vendored third-party code (see `NOTICE.md`). List every local change in `engine/VENDORED.md`; its own rules are in `engine/CLAUDE.md`.
 - The memory worker runs with `--setting-sources ""`, so it never reads `CLAUDE.md` or skills. Rules about what to remember belong in its prompt: `engine/packages/core/src/agent_memory/core/prompts.py`.
+
+## Running the Lens server while developing
+
+- The server (`mod/server.py`, port 7432) stops itself a few seconds after no `claude` / `claude.exe` process is running. Restart it with a detached launch, never a background job of your shell:
+  - With Claude open: `python mod/server.py --ensure` (add `LENS_PORT=7433` to test on another port).
+  - Without Claude (manual debugging): `python mod/server.py --ensure --standalone`, or `python mod/server.py --standalone` in the foreground.
+  - Stop it: `python mod/server.py --stop`.
+- Do not run `python mod/server.py` as a background job of the Bash tool or with `&`. Claude then counts it as a background command and warns on quit that background commands are still running.
+- Tests: `python -m unittest discover -s mod/tests -p "test_*.py" -v` (lifecycle) and `claude plugin test mod`.

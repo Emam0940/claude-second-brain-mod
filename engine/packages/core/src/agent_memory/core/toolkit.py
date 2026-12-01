@@ -15,7 +15,7 @@ import os
 import pathlib
 import tempfile
 
-from . import reconcile
+from . import duplicates, reconcile
 from .recall import Recall
 from .sessions import Message, Pointer
 from .store import Store
@@ -199,11 +199,20 @@ class WriteToolkit:
             if (record_spec := reconcile.to_record_spec(operation, self.sheet)) is not None
         ]
         refused = self.store.check_many([record_spec for _, record_spec in writes])
-        return [
+        problems = [
             f"operation {writes[item.index][0]}: {error.field}: {error.reason}"
             for item in refused
             for error in item.errors
         ]
+        threshold = self.store.config.write.duplicate_overlap
+        for index, record_spec in writes:
+            copied = duplicates.repeated(self.store, record_spec, threshold)
+            if copied:
+                problems.append(
+                    f"operation {index}: body: repeats the existing memory {copied}; text read "
+                    "from a file or memory is already stored, so submit op skip for it"
+                )
+        return problems
 
     def _extend(self, found: tuple[reconcile.Handle, ...]) -> None:
         known = self.sheet.handle_names()

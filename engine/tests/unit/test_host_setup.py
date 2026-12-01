@@ -197,6 +197,53 @@ def test_malformed_host_config_is_never_overwritten(tmp_path, host):
     assert target.read_bytes() == original
 
 
+def _claude_mcp_setup(tmp_path, existing=None):
+    target = tmp_path / ".claude" / "settings.json"
+    config = tmp_path / ".claude.json"
+    store = tmp_path / "store"
+    if existing is not None:
+        entry = {
+            "command": setup.mcp_binary(),
+            "args": [],
+            "env": {"AGENT_MEMORY_STORE": str(store.resolve())},
+            **existing,
+        }
+        config.write_text(json.dumps({"mcpServers": {setup.MCP_SERVER: entry}}), encoding="utf-8")
+    setup.install(moments.HOST_CLAUDE_CODE, target, store, mcp=True)
+    return target, config, store
+
+
+@pytest.mark.parametrize(
+    "existing",
+    [
+        None,
+        {"transport": "stdio"},
+        {"transport": "stdio", "alwaysLoad": True},
+        {"type": "stdio", "alwaysLoad": True},
+    ],
+)
+def test_claude_mcp_setup_loads_the_memory_tools_eagerly_and_reruns(tmp_path, existing):
+    target, config, store = _claude_mcp_setup(tmp_path, existing)
+    once = config.read_bytes()
+    setup.install(moments.HOST_CLAUDE_CODE, target, store, mcp=True)
+
+    assert config.read_bytes() == once
+    entry = json.loads(once)["mcpServers"][setup.MCP_SERVER]
+    assert entry["alwaysLoad"] is True
+
+
+@pytest.mark.parametrize(
+    "existing",
+    [
+        {"transport": "stdio", "alwaysLoad": False},
+        {"transport": "stdio", "command": "another-mcp"},
+    ],
+)
+def test_claude_mcp_setup_never_overwrites_a_different_entry(tmp_path, existing):
+    with pytest.raises(ValidationError, match="already exists with different values"):
+        _claude_mcp_setup(tmp_path, existing)
+
+
 def test_muse_openrouter_routing_and_mcp_merge_without_replacing_other_config(tmp_path):
     target = tmp_path / "muse" / "settings.json"
     target.parent.mkdir(parents=True)
